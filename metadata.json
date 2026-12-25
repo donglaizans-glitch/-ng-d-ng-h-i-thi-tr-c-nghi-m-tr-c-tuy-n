@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Hội Thi Trắc Nghiệm Trực Tuyến - Báo Cáo Viên",
+  "description": "Hệ thống thi trắc nghiệm trực tuyến nhiều tuần phong cách Báo Cáo Viên, tích hợp Google Sheets qua Google Apps Script Web App.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
