@@ -21,7 +21,17 @@ import {
   getMonthKey,
   getNextQuestionId,
   mergeWeekQuestions,
+  verifyAdminCredentials,
 } from '../utils/adminLogic';
+import {
+  CloudQuestionBank,
+  CloudSheetConfig,
+  changeAdminPasswordInCloud,
+  fetchQuestionBankFromCloud,
+  fetchSubmissionsFromCloud,
+  saveSubmissionToCloud,
+  verifyAdminPasswordInCloud,
+} from './cloudSync';
 
 export type { MonthlyQuestionBank };
 
@@ -40,12 +50,44 @@ const ADMIN_PASSWORD_KEY = 'ld162_admin_password';
  */
 export const DEFAULT_GAS_URL = '';
 
+let cachedCloudGasUrl = '';
+let cachedCloudSheetUrl = '';
+let cachedCloudQuestions: Question[] | null = null;
+
+export function applyCloudSheetConfig(config: CloudSheetConfig): void {
+  cachedCloudGasUrl = config.gasWebAppUrl || '';
+  cachedCloudSheetUrl = config.googleSheetUrl || '';
+  try {
+    if (cachedCloudGasUrl) {
+      localStorage.setItem(GAS_URL_STORAGE_KEY, cachedCloudGasUrl);
+    } else {
+      localStorage.removeItem(GAS_URL_STORAGE_KEY);
+    }
+    if (cachedCloudSheetUrl) {
+      localStorage.setItem(GOOGLE_SHEET_URL_KEY, cachedCloudSheetUrl);
+    } else {
+      localStorage.removeItem(GOOGLE_SHEET_URL_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function applyCloudQuestionBank(bank: CloudQuestionBank): void {
+  if (Array.isArray(bank.questions) && bank.questions.length > 0) {
+    cachedCloudQuestions = bank.questions;
+  } else if (bank.isDefault) {
+    cachedCloudQuestions = null;
+  }
+}
+
 export function getGasWebAppUrl(): string {
-  return DEFAULT_GAS_URL || localStorage.getItem(GAS_URL_STORAGE_KEY) || localStorage.getItem('baocaovien_gas_webapp_url') || '';
+  return DEFAULT_GAS_URL || cachedCloudGasUrl || localStorage.getItem(GAS_URL_STORAGE_KEY) || localStorage.getItem('baocaovien_gas_webapp_url') || '';
 }
 
 export function setGasWebAppUrl(url: string): void {
   const trimmed = url.trim();
+  cachedCloudGasUrl = trimmed;
   if (trimmed) {
     localStorage.setItem(GAS_URL_STORAGE_KEY, trimmed);
   } else {
@@ -55,6 +97,7 @@ export function setGasWebAppUrl(url: string): void {
 }
 
 export function getGoogleSheetUrl(): string {
+  if (cachedCloudSheetUrl) return cachedCloudSheetUrl;
   try {
     return localStorage.getItem(GOOGLE_SHEET_URL_KEY) || '';
   } catch {
@@ -64,6 +107,7 @@ export function getGoogleSheetUrl(): string {
 
 export function setGoogleSheetUrl(url: string): void {
   const trimmed = url.trim();
+  cachedCloudSheetUrl = trimmed;
   try {
     if (trimmed) {
       localStorage.setItem(GOOGLE_SHEET_URL_KEY, trimmed);
@@ -109,6 +153,124 @@ export function setStoredAdminPassword(newPassword: string): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function clearStoredAdminPassword(): void {
+  try {
+    localStorage.removeItem(ADMIN_PASSWORD_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let cachedCloudAuthUrl = '';
+
+async function checkCloudPasswordSupport(gasUrl: string): Promise<'supported' | 'outdated' | 'unreachable'> {
+  if (!gasUrl) return 'unreachable';
+  if (cachedCloudAuthUrl === gasUrl) return 'supported';
+  try {
+    const pingUrl = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=ping&_t=${Date.now()}`;
+    const response = await fetch(pingUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return 'unreachable';
+    const data = await response.json();
+    if (data && data.success && Number(data.scriptVersion) >= 6 && data.supportsCloudPassword === true) {
+      cachedCloudAuthUrl = gasUrl;
+      return 'supported';
+    }
+    return 'outdated';
+  } catch {
+    return 'unreachable';
+  }
+}
+
+export async function verifyAdminPasswordRemote(
+  username: string,
+  password: string
+): Promise<{
+  valid: boolean;
+  source: 'cloud' | 'local';
+  warning?: string;
+}> {
+  const cleanUser = username.trim();
+  const cleanPass = password.trim();
+
+  // Ưu tiên xác thực trực tiếp qua cơ sở dữ liệu đám mây (tự động đồng bộ mọi thiết bị, không cần cài đặt thêm)
+  const cloudCheck = await verifyAdminPasswordInCloud(cleanUser, cleanPass);
+  if (cloudCheck.reachedCloud) {
+    if (cloudCheck.valid) {
+      clearStoredAdminPassword();
+    }
+    return { valid: cloudCheck.valid, source: 'cloud' };
+  }
+
+  // Dự phòng khi mất mạng: kiểm tra GAS (nếu đã cấu hình v6) hoặc local
+  const gasUrl = getGasWebAppUrl();
+  if (gasUrl) {
+    const support = await checkCloudPasswordSupport(gasUrl);
+    if (support === 'supported') {
+      try {
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify({
+            action: 'verifyAdmin',
+            username: cleanUser,
+            password: cleanPass,
+          }),
+        });
+        if (response.ok) {
+          const json = await response.json();
+          if (json && json.success && json.authAction === 'verifyAdmin' && typeof json.valid === 'boolean') {
+            if (json.valid) {
+              clearStoredAdminPassword();
+            }
+            return { valid: json.valid, source: 'cloud' };
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+  }
+
+  const localValid = verifyAdminCredentials(cleanUser, cleanPass, getStoredAdminPassword());
+  return {
+    valid: localValid,
+    source: 'local',
+    warning: localValid
+      ? undefined
+      : 'Không thể kết nối máy chủ để xác thực mật khẩu. Vui lòng kiểm tra kết nối mạng.',
+  };
+}
+
+export async function changeAdminPasswordRemote(
+  currentPassword: string,
+  newPassword: string
+): Promise<{
+  success: boolean;
+  syncedToCloud: boolean;
+  message: string;
+}> {
+  const result = await changeAdminPasswordInCloud(currentPassword, newPassword);
+  if (result.success) {
+    clearStoredAdminPassword();
+    return {
+      success: true,
+      syncedToCloud: true,
+      message: result.message,
+    };
+  }
+  return {
+    success: false,
+    syncedToCloud: false,
+    message: result.message,
+  };
 }
 
 function getAllMonthlyBanksMap(): Record<string, MonthlyQuestionBank> {
@@ -210,6 +372,9 @@ export function isActiveMonthBlankNew(): boolean {
 }
 
 export function getQuestionsForWeekSync(weekId: WeekId): Question[] {
+  if (weekId === 'Tuan_1' && cachedCloudQuestions && cachedCloudQuestions.length > 0) {
+    return cachedCloudQuestions;
+  }
   const base = MOCK_QUESTIONS[weekId] || MOCK_QUESTIONS['Tuan_1'] || [];
   const { bank } = getActiveMonthBank();
   const custom = bank.customQuestions.filter((q) => q.weekId === weekId);
@@ -362,6 +527,10 @@ export function replaceWeekQuestionsBatch(
 
   allMap[key] = bank;
   saveAllMonthlyBanksMap(allMap);
+  cachedCloudQuestions = null;
+  if (weekId === 'Tuan_1') {
+    cachedCloudQuestions = getQuestionsForWeekSync(weekId);
+  }
 
   return { savedCount: newRecords.length, updatedPrediction };
 }
@@ -464,6 +633,9 @@ export function resetWeekQuestionsToDefault(weekId: WeekId): void {
 
   allMap[key] = bank;
   saveAllMonthlyBanksMap(allMap);
+  if (weekId === 'Tuan_1') {
+    cachedCloudQuestions = null;
+  }
 }
 
 /**
@@ -502,13 +674,21 @@ export async function testGasConnection(url?: string): Promise<{ success: boolea
       if (!data.scriptVersion || data.scriptVersion < 5) {
         return {
           success: false,
-          message: 'Đã kết nối nhưng Apps Script đang chạy BẢN CODE CŨ! Hãy sao chép tab "Mã nguồn Code.gs (v5)" dán đè vào Apps Script → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.',
+          message: 'Đã kết nối nhưng Apps Script đang chạy BẢN CODE CŨ! Hãy sao chép tab "Mã nguồn Code.gs (v6)" dán đè vào Apps Script → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.',
           latencyMs
         };
       }
+      if (data.scriptVersion < 6 || data.supportsCloudPassword !== true) {
+        return {
+          success: true,
+          message: 'Kết nối thành công (bản v5 — lưu kết quả tốt). Để đồng bộ mật khẩu quản trị giữa điện thoại và máy tính, hãy cập nhật thêm Code.gs (v6).',
+          latencyMs
+        };
+      }
+      cachedCloudAuthUrl = targetUrl;
       return {
         success: true,
-        message: data.message || 'Kết nối Google Apps Script v5 (6 cột tô màu đẹp) thành công!',
+        message: data.message || 'Kết nối Google Apps Script v6 (1 trang KetQua + đồng bộ mật khẩu quản trị) thành công!',
         latencyMs
       };
     } else {
@@ -554,9 +734,19 @@ export async function requestInitSheets(url?: string): Promise<{ success: boolea
 }
 
 /**
- * Lấy danh sách câu hỏi cho bài thi (cập nhật trực tiếp từ file Excel trong trang Quản trị)
+ * Lấy danh sách câu hỏi cho bài thi (tự động đồng bộ từ đám mây trên mọi thiết bị)
  */
 export async function fetchQuestions(weekId: WeekId = 'Tuan_1'): Promise<{ questions: Question[]; fromLiveGas: boolean }> {
+  if (weekId === 'Tuan_1') {
+    const cloudBank = await fetchQuestionBankFromCloud();
+    if (cloudBank && Array.isArray(cloudBank.questions) && cloudBank.questions.length > 0) {
+      cachedCloudQuestions = cloudBank.questions;
+      return {
+        questions: cloudBank.questions,
+        fromLiveGas: true,
+      };
+    }
+  }
   const questions = getQuestionsForWeekSync(weekId);
   return {
     questions,
@@ -667,12 +857,44 @@ export async function submitQuizAnswers(params: {
             syncedToGoogleSheet: true
           };
           saveLocalSubmission(finalResult);
+          void saveSubmissionToCloud({
+            fullName: candidate.fullName,
+            unit: candidate.unit,
+            weekId,
+            score: finalResult.score,
+            correctCount: finalResult.correctCount,
+            choiceTotal: totalChoiceQuestions,
+            totalQuestions: finalResult.totalQuestions,
+            timeTakenSeconds: finalResult.timeTakenSeconds,
+            predictedCorrectAnswers: finalResult.predictedCorrectAnswers,
+            submittedAt: finalResult.submittedAt,
+            syncedToGoogleSheet: true,
+          }).catch(() => {});
           return finalResult;
         }
       }
     } catch (e) {
-      console.warn('Không thể gửi bài lên GAS, chuyển sang lưu cục bộ:', e);
+      console.warn('Không thể gửi bài lên GAS, chuyển sang lưu đám mây & cục bộ:', e);
     }
+  }
+
+  let syncedCloud = false;
+  try {
+    syncedCloud = await saveSubmissionToCloud({
+      fullName: candidate.fullName,
+      unit: candidate.unit,
+      weekId,
+      score,
+      correctCount,
+      choiceTotal: totalChoiceQuestions,
+      totalQuestions: questions.length,
+      timeTakenSeconds,
+      predictedCorrectAnswers,
+      submittedAt,
+      syncedToGoogleSheet: false,
+    });
+  } catch (e) {
+    console.warn('Không thể lưu bài lên đám mây, tạm lưu cục bộ:', e);
   }
 
   const localResult: SubmissionResult = {
@@ -688,7 +910,7 @@ export async function submitQuizAnswers(params: {
     predictedCorrectAnswers,
     reviews,
     rank: estimateRank(weekId, score, timeTakenSeconds),
-    syncedToGoogleSheet: false
+    syncedToGoogleSheet: syncedCloud
   };
 
   saveLocalSubmission(localResult);
@@ -753,7 +975,7 @@ export async function syncAllResultsToGas(
     if (json.success) {
       return {
         success: false,
-        message: 'Apps Script đang chạy BẢN CODE.GS CŨ nên chưa làm đẹp được bảng KetQua! Hãy dán lại tab "Mã nguồn Code.gs (v5)" → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.'
+        message: 'Apps Script đang chạy BẢN CODE.GS CŨ nên chưa làm đẹp được bảng KetQua! Hãy dán lại tab "Mã nguồn Code.gs (v6)" → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.'
       };
     }
 
@@ -847,7 +1069,7 @@ export async function syncWeekQuestionsToGas(
 }
 
 /**
- * Lấy toàn bộ danh sách kết quả cho Quản trị viên từ trang "KetQua" duy nhất (GAS + Local)
+ * Lấy toàn bộ danh sách kết quả cho Quản trị viên (Đám mây + Google Sheet + Local)
  */
 export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; fromLiveGas: boolean }> {
   const gasUrl = getGasWebAppUrl();
@@ -863,6 +1085,16 @@ export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; 
   let remoteSubmissions: Array<Partial<LeaderboardEntry> & { phoneOrId?: string; weekId?: WeekId }> = [];
   let fromLiveGas = false;
 
+  try {
+    const cloudRecords = await fetchSubmissionsFromCloud();
+    if (cloudRecords.length > 0) {
+      remoteSubmissions = [...cloudRecords];
+      fromLiveGas = true;
+    }
+  } catch (e) {
+    console.warn('Không thể tải kết quả từ đám mây:', e);
+  }
+
   if (gasUrl) {
     try {
       const url = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getAllSubmissions&_t=${Date.now()}`;
@@ -870,12 +1102,12 @@ export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; 
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.submissions)) {
-          remoteSubmissions = json.submissions;
+          remoteSubmissions = [...remoteSubmissions, ...json.submissions];
           fromLiveGas = true;
         }
       }
     } catch (e) {
-      console.warn('Không thể tải kết quả từ GAS cho quản trị viên, dùng dữ liệu cục bộ:', e);
+      console.warn('Không thể tải kết quả từ GAS cho quản trị viên, dùng dữ liệu đám mây/cục bộ:', e);
     }
   }
 

@@ -4,9 +4,8 @@
  */
 
 import React, { useState } from 'react';
-import { Lock, User, Eye, EyeOff, ArrowLeft, AlertTriangle, ShieldCheck } from 'lucide-react';
-import { verifyAdminCredentials } from '../utils/adminLogic';
-import { getStoredAdminPassword, setAdminAuthenticated } from '../services/gasApi';
+import { Lock, User, Eye, EyeOff, ArrowLeft, AlertTriangle, ShieldCheck, Loader2 } from 'lucide-react';
+import { verifyAdminPasswordRemote, setAdminAuthenticated } from '../services/gasApi';
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
@@ -20,9 +19,10 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   const [username, setUsername] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!username.trim()) {
@@ -30,20 +30,27 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
       return;
     }
 
-    if (!password) {
+    if (!password.trim()) {
       setError('Vui lòng nhập mật khẩu quản trị.');
       return;
     }
 
-    const storedPassword = getStoredAdminPassword();
-    if (!verifyAdminCredentials(username, password, storedPassword)) {
-      setError('Tên đăng nhập hoặc mật khẩu quản trị không chính xác.');
-      return;
-    }
-
     setError('');
-    setAdminAuthenticated(true);
-    onLoginSuccess();
+    setIsVerifying(true);
+    try {
+      const check = await verifyAdminPasswordRemote(username, password.trim());
+      if (!check.valid) {
+        setError(check.warning || 'Tên đăng nhập hoặc mật khẩu quản trị không chính xác.');
+        return;
+      }
+
+      setAdminAuthenticated(true);
+      onLoginSuccess();
+    } catch {
+      setError('Không thể xác thực đăng nhập lúc này. Vui lòng thử lại.');
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   return (
@@ -95,6 +102,9 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 id="admin-username"
                 type="text"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Nhập tên tài khoản quản trị"
@@ -117,6 +127,9 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 id="admin-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu quản trị"
@@ -136,10 +149,20 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
           <div className="pt-1">
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wider bg-[#0B2545] hover:bg-[#133E87] text-amber-300 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              disabled={isVerifying}
+              className="w-full py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wider bg-[#0B2545] hover:bg-[#133E87] disabled:opacity-60 text-amber-300 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Lock className="w-4 h-4" />
-              <span>Đăng nhập</span>
+              {isVerifying ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang kiểm tra...</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4" />
+                  <span>Đăng nhập</span>
+                </>
+              )}
             </button>
           </div>
         </form>

@@ -30,8 +30,9 @@ import {
   replaceWeekQuestionsBatch,
   resetWeekQuestionsToDefault,
   setAdminAuthenticated,
-  setStoredAdminPassword,
+  changeAdminPasswordRemote,
 } from '../services/gasApi';
+import { saveQuestionBankToCloud } from '../services/cloudSync';
 import {
   LoadedWorkbook,
   ParsedExcelResult,
@@ -79,10 +80,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Change password modal
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
+  const [currentPasswordInput, setCurrentPasswordInput] = useState<string>('');
   const [newPasswordInput, setNewPasswordInput] = useState<string>('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState<string>('');
+  const [isSavingPassword, setIsSavingPassword] = useState<boolean>(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{
-    type: 'ok' | 'err';
+    type: 'ok' | 'err' | 'warn';
     text: string;
   } | null>(null);
 
@@ -188,7 +191,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setImportSuccess('');
   };
 
-  const handleApplyImportedQuestions = () => {
+  const handleApplyImportedQuestions = async () => {
     if (!parsedResult || parsedResult.validInputs.length === 0) {
       setImportError('Chưa có câu hỏi hợp lệ để cập nhật.');
       return;
@@ -200,11 +203,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       parsedResult.predictionText
     );
 
+    const updatedQuestions = getQuestionsForWeekSync(SINGLE_EXAM_ID);
+    try {
+      await saveQuestionBankToCloud(SINGLE_EXAM_ID, updatedQuestions, false);
+    } catch (e) {
+      console.warn('Chưa đồng bộ được bộ câu hỏi lên đám mây:', e);
+    }
+
     refreshQuestions();
     onQuestionsChanged();
     setImportError('');
     setImportSuccess(
-      `Đã cập nhật ${savedCount} câu hỏi${updatedPrediction ? ' và câu dự đoán' : ''}.`
+      `Đã cập nhật ${savedCount} câu hỏi${updatedPrediction ? ' và câu dự đoán' : ''} — mọi thiết bị tự động cập nhật theo.`
     );
 
     setLoadedWorkbook(null);
@@ -213,31 +223,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setParsedResult(null);
   };
 
-  const handleResetToDefault = () => {
+  const handleResetToDefault = async () => {
     if (!window.confirm('Khôi phục bộ câu hỏi mặc định ban đầu cho bài thi?')) {
       return;
     }
     resetWeekQuestionsToDefault(SINGLE_EXAM_ID);
+    try {
+      await saveQuestionBankToCloud(SINGLE_EXAM_ID, getQuestionsForWeekSync(SINGLE_EXAM_ID), true);
+    } catch (e) {
+      console.warn('Chưa đồng bộ được bộ câu hỏi mặc định lên đám mây:', e);
+    }
     refreshQuestions();
     onQuestionsChanged();
     setImportError('');
-    setImportSuccess('Đã khôi phục bộ câu hỏi mặc định.');
+    setImportSuccess('Đã khôi phục bộ câu hỏi mặc định trên mọi thiết bị.');
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPasswordInput.length < 4) {
+    const cleanCurrent = currentPasswordInput.trim();
+    const cleanNew = newPasswordInput.trim();
+    const cleanConfirm = confirmPasswordInput.trim();
+
+    if (!cleanCurrent) {
+      setPasswordFeedback({ type: 'err', text: 'Vui lòng nhập mật khẩu hiện tại.' });
+      return;
+    }
+    if (cleanNew.length < 4) {
       setPasswordFeedback({ type: 'err', text: 'Mật khẩu mới cần tối thiểu 4 ký tự.' });
       return;
     }
-    if (newPasswordInput !== confirmPasswordInput) {
+    if (cleanNew !== cleanConfirm) {
       setPasswordFeedback({ type: 'err', text: 'Mật khẩu xác nhận không khớp.' });
       return;
     }
-    setStoredAdminPassword(newPasswordInput);
-    setPasswordFeedback({ type: 'ok', text: 'Đã cập nhật mật khẩu quản trị thành công!' });
-    setNewPasswordInput('');
-    setConfirmPasswordInput('');
+
+    setIsSavingPassword(true);
+    setPasswordFeedback(null);
+    try {
+      const result = await changeAdminPasswordRemote(cleanCurrent, cleanNew);
+      if (result.success) {
+        setPasswordFeedback({
+          type: result.syncedToCloud ? 'ok' : 'warn',
+          text: result.message,
+        });
+        setCurrentPasswordInput('');
+        setNewPasswordInput('');
+        setConfirmPasswordInput('');
+      } else {
+        setPasswordFeedback({ type: 'err', text: result.message });
+      }
+    } catch {
+      setPasswordFeedback({
+        type: 'err',
+        text: 'Không thể cập nhật mật khẩu lúc này. Vui lòng thử lại.',
+      });
+    } finally {
+      setIsSavingPassword(false);
+    }
   };
 
   const handleLogoutClick = () => {
@@ -708,6 +751,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`text-xs rounded-lg p-3 border ${
                     passwordFeedback.type === 'ok'
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : passwordFeedback.type === 'warn'
+                      ? 'bg-amber-50 border-amber-300 text-amber-900'
                       : 'bg-red-50 border-red-300 text-red-800'
                   }`}
                 >
@@ -717,10 +762,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Mật khẩu hiện tại
+                </label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={currentPasswordInput}
+                  onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
+                  placeholder="Nhập mật khẩu hiện tại"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
                   Mật khẩu mới
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
@@ -734,6 +800,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </label>
                 <input
                   type="password"
+                  autoComplete="new-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
@@ -745,15 +815,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPasswordModal(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  disabled={isSavingPassword}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 cursor-pointer"
                 >
                   Đóng
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg text-xs font-bold text-amber-300 bg-[#0B2545] hover:bg-[#133E87] cursor-pointer"
+                  disabled={isSavingPassword}
+                  className="px-4 py-2 rounded-lg text-xs font-bold text-amber-300 bg-[#0B2545] hover:bg-[#133E87] disabled:opacity-60 cursor-pointer"
                 >
-                  Lưu mật khẩu
+                  {isSavingPassword ? 'Đang lưu...' : 'Lưu mật khẩu'}
                 </button>
               </div>
             </form>

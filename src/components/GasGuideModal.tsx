@@ -30,6 +30,7 @@ import {
   fetchAllAdminResults,
   syncAllResultsToGas,
 } from '../services/gasApi';
+import { saveSheetConfigToCloud } from '../services/cloudSync';
 
 interface GasGuideModalProps {
   isOpen: boolean;
@@ -76,9 +77,14 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
     }
   };
 
-  const handleSaveUrl = () => {
+  const handleSaveUrl = async () => {
     setGasWebAppUrl(urlInput);
     setGoogleSheetUrl(sheetUrlInput);
+    try {
+      await saveSheetConfigToCloud(urlInput, sheetUrlInput);
+    } catch (err: any) {
+      setInitResult('⚠️ Chưa đồng bộ được liên kết lên đám mây: ' + (err?.message || 'Không xác định'));
+    }
     onSaved();
     if (urlInput.trim()) {
       void autoSyncNow(urlInput);
@@ -95,6 +101,11 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
       if (res.success) {
         setGasWebAppUrl(urlInput);
         setGoogleSheetUrl(sheetUrlInput);
+        try {
+          await saveSheetConfigToCloud(urlInput, sheetUrlInput);
+        } catch {
+          // ignore cloud sync error here; local saved
+        }
         onSaved();
         await autoSyncNow(urlInput);
       }
@@ -199,7 +210,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
             }`}
           >
             <FileCode className="w-4 h-4 text-emerald-600" />
-            <span>Mã nguồn Code.gs (v5)</span>
+            <span>Mã nguồn Code.gs (v6)</span>
           </button>
 
           <button
@@ -337,6 +348,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                     setSheetUrlInput('');
                     setGasWebAppUrl('');
                     setGoogleSheetUrl('');
+                    void saveSheetConfigToCloud('', '');
                     setTestResult(null);
                     setInitResult(null);
                     onSaved();
@@ -393,10 +405,10 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                 </div>
                 <div className="space-y-1">
                   <h4 className="font-bold text-xs md:text-sm text-slate-900">
-                    Xóa mã cũ và dán mã mới v5
+                    Xóa mã cũ và dán mã mới v6
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Trong file <code>Code.gs</code>, bấm <strong>Ctrl + A</strong> → <strong>Delete</strong> → chuyển sang tab <strong>"Mã nguồn Code.gs (v5)"</strong> bấm sao chép và dán đè vào → nhấn <strong>Lưu (Ctrl + S)</strong>.
+                    Trong file <code>Code.gs</code>, bấm <strong>Ctrl + A</strong> → <strong>Delete</strong> → chuyển sang tab <strong>"Mã nguồn Code.gs (v6)"</strong> bấm sao chép và dán đè vào → nhấn <strong>Lưu (Ctrl + S)</strong>.
                   </p>
                 </div>
               </div>
@@ -442,7 +454,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <p className="text-xs text-slate-600">
-                  Mã nguồn <strong>Code.gs (bản v5 — 1 trang KetQua, 6 cột có màu)</strong>:
+                  Mã nguồn <strong>Code.gs (bản v6 — 1 trang KetQua, đồng bộ mật khẩu quản trị)</strong>:
                 </p>
                 <div className="flex items-center gap-2">
                   <button

@@ -1,0 +1,166 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'donglaizans@gmail.com';
+    }
+
+    // Validation blueprints
+    function isValidAdminAuth(data) {
+      return data.keys().hasAll(['version', 'salt', 'passwordHash', 'updatedAt'])
+        && data.keys().hasOnly(['version', 'salt', 'passwordHash', 'updatedAt'])
+        && data.version is string && data.version == 'v1'
+        && data.salt is string && data.salt.size() == 32 && data.salt.matches('^[a-f0-9]{32}$')
+        && data.passwordHash is string && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]{64}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSheetConfig(data) {
+      return data.keys().hasAll(['gasWebAppUrl', 'googleSheetUrl', 'updatedAt'])
+        && data.keys().hasOnly(['gasWebAppUrl', 'googleSheetUrl', 'updatedAt'])
+        && data.gasWebAppUrl is string && data.gasWebAppUrl.size() <= 500
+        && (data.gasWebAppUrl == '' || data.gasWebAppUrl.matches('^https://script\\.google\\.com/.*$'))
+        && data.googleSheetUrl is string && data.googleSheetUrl.size() <= 500
+        && (data.googleSheetUrl == '' || data.googleSheetUrl.matches('^https://docs\\.google\\.com/spreadsheets/.*$'))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestionBank(data) {
+      return data.keys().hasAll(['weekId', 'questions', 'isDefault', 'updatedAt'])
+        && data.keys().hasOnly(['weekId', 'questions', 'isDefault', 'updatedAt'])
+        && data.weekId is string && data.weekId.size() >= 1 && data.weekId.size() <= 20
+        && data.weekId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.isDefault is bool
+        && data.questions is list && data.questions.size() <= 21
+        && (
+          data.questions.size() == 0
+          || (
+            data.questions[0] is map
+            && data.questions[0].id is int
+            && data.questions[0].question is string
+            && data.questions[0].question.size() >= 1
+            && data.questions[0].question.size() <= 2000
+          )
+        )
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'fullName', 'unit', 'weekId', 'score', 'correctCount',
+          'choiceTotal', 'totalQuestions', 'timeTakenSeconds',
+          'submittedAt', 'syncedToGoogleSheet', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'unit', 'weekId', 'score', 'correctCount',
+          'choiceTotal', 'totalQuestions', 'timeTakenSeconds',
+          'predictedCorrectAnswers', 'submittedAt', 'syncedToGoogleSheet', 'createdAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 160
+        && data.weekId is string && data.weekId.size() >= 1 && data.weekId.size() <= 20
+        && data.weekId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 50
+        && data.choiceTotal is int && data.choiceTotal >= 1 && data.choiceTotal <= 50
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 51
+        && data.timeTakenSeconds is int && data.timeTakenSeconds >= 0 && data.timeTakenSeconds <= 86400
+        && (!('predictedCorrectAnswers' in data) || (data.predictedCorrectAnswers is int && data.predictedCorrectAnswers >= 0 && data.predictedCorrectAnswers <= 10000000))
+        && data.submittedAt is string && data.submittedAt.size() >= 1 && data.submittedAt.size() <= 40
+        && data.syncedToGoogleSheet is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Startup connectivity test document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Cross-device admin password hash (never plaintext)
+    match /app_config/admin_auth {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidAdminAuth(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidAdminAuth(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().salt != existing().salt
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['version', 'salt', 'passwordHash', 'updatedAt'])
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Cross-device shared Google Sheet & Apps Script Web App links
+    match /app_config/sheet_config {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidSheetConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidSheetConfig(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['gasWebAppUrl', 'googleSheetUrl', 'updatedAt'])
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Cross-device active contest questions (synced live to all candidate devices)
+    match /app_config/question_bank {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isValidQuestionBank(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidQuestionBank(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || incoming().diff(existing()).affectedKeys().hasOnly(['weekId', 'questions', 'isDefault', 'updatedAt'])
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Quiz submissions (no phone/ID PII stored)
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId);
+      allow list: if resource.data.weekId is string;
+      allow create: if isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(submissionId)
+        && isValidSubmission(incoming())
+        && isAdmin()
+        && incoming().weekId == existing().weekId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+  }
+}

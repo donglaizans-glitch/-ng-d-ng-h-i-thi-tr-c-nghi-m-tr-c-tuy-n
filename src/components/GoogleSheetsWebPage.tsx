@@ -22,6 +22,7 @@ import {
   getGoogleSheetUrl,
   syncAllResultsToGas,
 } from '../services/gasApi';
+import { subscribeSubmissionsFromCloud } from '../services/cloudSync';
 import { AdminResultRow } from '../utils/adminLogic';
 
 interface GoogleSheetsWebPageProps {
@@ -101,6 +102,43 @@ export const GoogleSheetsWebPage: React.FC<GoogleSheetsWebPageProps> = ({
 
   useEffect(() => {
     void loadData(true);
+    const unifiedTitle = 'Cuộc thi tìm hiểu truyền thống Lữ đoàn 162';
+    const unsubscribe = subscribeSubmissionsFromCloud((cloudRecords) => {
+      setResults((prev) => {
+        const merged = new Map<string, AdminResultRow>();
+        const keyOf = (r: { fullName: string; weekId: string; submittedAt: string; score: number }) =>
+          `${r.fullName.trim().toLowerCase()}|${r.weekId}|${r.submittedAt}|${r.score}`;
+
+        for (const r of prev) {
+          merged.set(keyOf(r), r);
+        }
+        for (const c of cloudRecords) {
+          const row: AdminResultRow = {
+            id: `cloud-${c.id}`,
+            fullName: c.fullName,
+            unit: c.unit,
+            phoneOrId: '',
+            weekId: c.weekId,
+            weekTitle: unifiedTitle,
+            score: c.score,
+            correctCount: c.correctCount,
+            choiceTotal: c.choiceTotal,
+            totalQuestions: c.totalQuestions,
+            timeTakenSeconds: c.timeTakenSeconds,
+            submittedAt: c.submittedAt,
+            predictedCorrectAnswers: c.predictedCorrectAnswers,
+            syncedToGoogleSheet: c.syncedToGoogleSheet,
+            source: 'sheet',
+          };
+          merged.set(keyOf(row), row);
+        }
+        return Array.from(merged.values());
+      });
+      setIsLoading(false);
+    });
+    return () => {
+      unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

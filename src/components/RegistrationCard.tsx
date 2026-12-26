@@ -234,15 +234,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
           </div>
 
           <div className="p-5 space-y-4">
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-              <h3 className="font-bold text-slate-800 text-sm md:text-base mb-1">
-                {week.title}
-              </h3>
-              <p className="text-xs md:text-sm text-slate-600 leading-relaxed">
-                {week.theme}
-              </p>
-            </div>
-
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                 <Clock className="w-5 h-5 text-blue-700 mx-auto mb-1" />

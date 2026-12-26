@@ -90,7 +90,14 @@ export const Header: React.FC<HeaderProps> = ({
 
             <div>
               <h1 className="text-lg md:text-2xl font-extrabold uppercase text-amber-300 tracking-wide drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] font-['Be_Vietnam_Pro',sans-serif] lining-nums">
-                {CONTEST_CONFIG.title}
+                {CONTEST_CONFIG.title.includes('LỮ ĐOÀN 162') ? (
+                  <>
+                    {CONTEST_CONFIG.title.replace('LỮ ĐOÀN 162', '').trim()}{' '}
+                    <span className="block sm:inline whitespace-nowrap">LỮ ĐOÀN 162</span>
+                  </>
+                ) : (
+                  CONTEST_CONFIG.title
+                )}
               </h1>
               <p className="text-xs md:text-sm text-white font-semibold mt-0.5 max-w-3xl leading-snug text-center drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                 CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY TRUYỀN THỐNG LỮ ĐOÀN

@@ -29,8 +29,15 @@ import {
   getGasWebAppUrl,
   getQuestionsForWeekSync,
   isAdminAuthenticated,
-  setAdminAuthenticated
+  setAdminAuthenticated,
+  applyCloudQuestionBank,
+  applyCloudSheetConfig,
 } from './services/gasApi';
+import { testConnection } from './firebase';
+import {
+  subscribeQuestionBankFromCloud,
+  subscribeSheetConfigFromCloud,
+} from './services/cloudSync';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'exam' | 'history' | 'admin'>('exam');
@@ -76,7 +83,22 @@ export default function App() {
     }
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+
+    void testConnection();
+    const unsubQuestions = subscribeQuestionBankFromCloud((bank) => {
+      applyCloudQuestionBank(bank);
+      setQuestionsVersion((v) => v + 1);
+    });
+    const unsubSheet = subscribeSheetConfigFromCloud((config) => {
+      applyCloudSheetConfig(config);
+      setGasUrlConfigured(Boolean(config.gasWebAppUrl));
+    });
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      unsubQuestions();
+      unsubSheet();
+    };
   }, []);
 
   const currentWeek: WeekInfo = React.useMemo(() => {

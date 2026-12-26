@@ -6,13 +6,14 @@
 export const GAS_SCRIPT_SOURCE = `/**
  * =========================================================================================
  * GOOGLE APPS SCRIPT (GAS) - CUỘC THI TÌM HIỂU TRUYỀN THỐNG LỮ ĐOÀN 162 (VÙNG 4 HẢI QUÂN)
- * Phiên bản v5: 1 trang duy nhất "KetQua" gồm 6 cột có tô màu đẹp mắt:
+ * Phiên bản v6: 1 trang duy nhất "KetQua" gồm 6 cột có tô màu đẹp mắt + đồng bộ mật khẩu quản trị giữa mọi thiết bị:
  *   A: Thời gian nộp (giờ ở dòng trên, ngày ở dòng dưới)
  *   B: Họ và tên
  *   C: Đơn vị
  *   D: Số câu đúng (ví dụ: 18/20) - tự động tô màu theo mức điểm
  *   E: Dự đoán
  *   F: Thời gian làm (ví dụ: 02:15)
+ *   (Mật khẩu quản trị lưu dưới dạng mã băm trong Script Properties, không tạo thêm trang tính nào khác)
  *
  * HƯỚNG DẪN CẬP NHẬT:
  * 1. Mở Google Sheet -> "Tiện ích mở rộng" -> "Apps Script".
@@ -43,6 +44,13 @@ var CONFIG = {
   BORDER_COLOR: '#CBD5E1'
 };
 
+var ADMIN_AUTH = {
+  USERNAME: 'admin',
+  DEFAULT_PASSWORD: 'admin162',
+  PROP_KEY: 'ADMIN_PASSWORD_HASH',
+  HASH_ITERATIONS: 250
+};
+
 /**
  * Xử lý yêu cầu GET
  */
@@ -53,10 +61,11 @@ function doGet(e) {
     if (action === 'ping') {
       return createJsonResponse({
         success: true,
-        scriptVersion: 5,
+        scriptVersion: 6,
+        supportsCloudPassword: true,
         singleSheet: true,
         sheetName: CONFIG.SHEET_RESULTS,
-        message: 'Google Apps Script v5 (6 cột tô màu đẹp - 1 trang KetQua) đang hoạt động tốt!',
+        message: 'Google Apps Script v6 (1 trang KetQua + đồng bộ mật khẩu quản trị) đang hoạt động tốt!',
         timestamp: new Date().toISOString()
       });
     }
@@ -66,7 +75,7 @@ function doGet(e) {
       styleHeaderRow(sheet);
       return createJsonResponse({
         success: true,
-        scriptVersion: 5,
+        scriptVersion: 6,
         message: 'Đã khởi tạo & làm đẹp trang tính duy nhất "' + sheet.getName() + '"!'
       });
     }
@@ -83,13 +92,13 @@ function doGet(e) {
         }
         return createJsonResponse({
           success: true,
-          scriptVersion: 5,
+          scriptVersion: 6,
           leaderboard: submissions
         });
       }
       return createJsonResponse({
         success: true,
-        scriptVersion: 5,
+        scriptVersion: 6,
         total: submissions.length,
         submissions: submissions
       });
@@ -97,7 +106,7 @@ function doGet(e) {
 
     return createJsonResponse({
       success: false,
-      scriptVersion: 5,
+      scriptVersion: 6,
       error: 'Hành động không hợp lệ: ' + action
     });
   } catch (error) {
@@ -134,14 +143,82 @@ function doPost(e) {
 
     var payload = JSON.parse(e.postData.contents);
 
+    if (payload.action === 'verifyAdmin') {
+      var loginUser = String(payload.username || '').trim().toLowerCase();
+      var loginPass = String(payload.password || '').trim();
+      var isValidLogin = (loginUser === ADMIN_AUTH.USERNAME) && verifyStoredAdminPassword_(loginPass);
+      if (!isValidLogin) {
+        Utilities.sleep(350);
+      }
+      return createJsonResponse({
+        success: true,
+        scriptVersion: 6,
+        authAction: 'verifyAdmin',
+        valid: isValidLogin
+      });
+    }
+
+    if (payload.action === 'changeAdminPassword') {
+      var currentPass = String(payload.currentPassword || '').trim();
+      var newPass = String(payload.newPassword || '').trim();
+      if (!currentPass) {
+        return createJsonResponse({
+          success: false,
+          scriptVersion: 6,
+          authAction: 'changeAdminPassword',
+          error: 'Vui lòng nhập mật khẩu hiện tại.'
+        });
+      }
+      if (!verifyStoredAdminPassword_(currentPass)) {
+        Utilities.sleep(350);
+        return createJsonResponse({
+          success: false,
+          scriptVersion: 6,
+          authAction: 'changeAdminPassword',
+          error: 'Mật khẩu hiện tại không chính xác.'
+        });
+      }
+      if (newPass.length < 4) {
+        return createJsonResponse({
+          success: false,
+          scriptVersion: 6,
+          authAction: 'changeAdminPassword',
+          error: 'Mật khẩu mới cần tối thiểu 4 ký tự.'
+        });
+      }
+      if (newPass.length > 128) {
+        return createJsonResponse({
+          success: false,
+          scriptVersion: 6,
+          authAction: 'changeAdminPassword',
+          error: 'Mật khẩu mới quá dài (tối đa 128 ký tự).'
+        });
+      }
+      saveStoredAdminPassword_(newPass);
+      return createJsonResponse({
+        success: true,
+        scriptVersion: 6,
+        authAction: 'changeAdminPassword',
+        message: 'Đã cập nhật mật khẩu quản trị đồng bộ cho tất cả thiết bị!'
+      });
+    }
+
     if (payload.action === 'syncResults') {
       var syncedCount = syncAllResultsToSingleSheet(payload.rows || []);
       return createJsonResponse({
         success: true,
-        scriptVersion: 5,
+        scriptVersion: 6,
         syncedAction: 'syncResults',
         syncedCount: syncedCount,
         message: 'Đã làm sạch & cập nhật ' + syncedCount + ' lượt thi (6 cột có màu đẹp) vào trang "' + CONFIG.SHEET_RESULTS + '"!'
+      });
+    }
+
+    if (payload.action && payload.action !== 'submitQuiz') {
+      return createJsonResponse({
+        success: false,
+        scriptVersion: 6,
+        error: 'Hành động không hợp lệ: ' + String(payload.action)
       });
     }
 
@@ -192,7 +269,7 @@ function doPost(e) {
 
     return createJsonResponse({
       success: true,
-      scriptVersion: 5,
+      scriptVersion: 6,
       result: {
         score: score,
         maxScore: 100,
@@ -720,6 +797,64 @@ function parseNormalizedTimestamp(val) {
   }
 
   return null;
+}
+
+function bytesToHex_(bytes) {
+  var hex = '';
+  for (var i = 0; i < bytes.length; i++) {
+    var b = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]);
+    var h = b.toString(16);
+    hex += (h.length === 1 ? '0' : '') + h;
+  }
+  return hex;
+}
+
+function hashAdminPassword_(password, salt) {
+  var input = String(salt) + '|' + String(password);
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, input, Utilities.Charset.UTF_8);
+  var iterations = ADMIN_AUTH.HASH_ITERATIONS;
+  for (var i = 1; i < iterations; i++) {
+    var iterInput = bytesToHex_(digest) + '|' + String(salt);
+    digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, iterInput, Utilities.Charset.UTF_8);
+  }
+  return bytesToHex_(digest);
+}
+
+function safeEqual_(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  if (sa.length !== sb.length) return false;
+  var diff = 0;
+  for (var i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function verifyStoredAdminPassword_(password) {
+  var candidate = String(password || '').trim();
+  if (!candidate) return false;
+  var props = PropertiesService.getScriptProperties();
+  var stored = props.getProperty(ADMIN_AUTH.PROP_KEY);
+  if (!stored) {
+    return safeEqual_(candidate, ADMIN_AUTH.DEFAULT_PASSWORD);
+  }
+  var parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'v1') {
+    return safeEqual_(candidate, ADMIN_AUTH.DEFAULT_PASSWORD);
+  }
+  var salt = parts[1];
+  var expectedHash = parts[2];
+  var actualHash = hashAdminPassword_(candidate, salt);
+  return safeEqual_(actualHash, expectedHash);
+}
+
+function saveStoredAdminPassword_(newPassword) {
+  var cleanPassword = String(newPassword || '').trim();
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  var hash = hashAdminPassword_(cleanPassword, salt);
+  var storedValue = 'v1$' + salt + '$' + hash;
+  PropertiesService.getScriptProperties().setProperty(ADMIN_AUTH.PROP_KEY, storedValue);
 }
 
 function createJsonResponse(data) {

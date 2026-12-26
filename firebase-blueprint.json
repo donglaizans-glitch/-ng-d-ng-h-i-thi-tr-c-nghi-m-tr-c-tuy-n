@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "AdminAuthConfig": {
+      "title": "AdminAuthConfig",
+      "description": "Salted SHA-256 hash of the admin password synced across all devices.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "enum": ["v1"],
+          "maxLength": 10,
+          "description": "Hash format version"
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Random hex salt generated per password change"
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Iterated SHA-256 hex digest of salted password"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when password was updated"
+        }
+      },
+      "required": ["version", "salt", "passwordHash", "updatedAt"]
+    },
+    "SheetConfig": {
+      "title": "SheetConfig",
+      "description": "Shared Google Apps Script Web App URL and Google Sheet URL synced across all devices.",
+      "type": "object",
+      "properties": {
+        "gasWebAppUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https://script\\.google\\.com/.*$",
+          "description": "Google Apps Script Web App URL"
+        },
+        "googleSheetUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^$|^https://docs\\.google\\.com/spreadsheets/.*$",
+          "description": "Google Sheet URL"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when sheet links were updated"
+        }
+      },
+      "required": ["gasWebAppUrl", "googleSheetUrl", "updatedAt"]
+    },
+    "QuestionBank": {
+      "title": "QuestionBank",
+      "description": "Active contest questions (up to 20 multiple-choice + 1 prediction question) synced to all devices.",
+      "type": "object",
+      "properties": {
+        "weekId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Active exam identifier"
+        },
+        "questions": {
+          "type": "array",
+          "description": "Bounded list of up to 21 contest question objects"
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Whether the question bank uses the default bundled set"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when questions were updated"
+        }
+      },
+      "required": ["weekId", "questions", "isDefault", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Individual quiz submission record shown in the admin KetQua table (no phone/ID PII stored).",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Candidate full name"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Candidate unit"
+        },
+        "weekId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Exam identifier"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Percentage score from 0 to 100"
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Number of correct multiple-choice answers"
+        },
+        "choiceTotal": {
+          "type": "integer",
+          "description": "Total multiple-choice questions"
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total questions including prediction question"
+        },
+        "timeTakenSeconds": {
+          "type": "integer",
+          "description": "Duration taken in seconds"
+        },
+        "predictedCorrectAnswers": {
+          "type": "integer",
+          "description": "Optional predicted count of participants answering all choice questions correctly"
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted Vietnamese date-time string"
+        },
+        "syncedToGoogleSheet": {
+          "type": "boolean",
+          "description": "Whether this submission was also pushed to Google Sheets"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submission was recorded"
+        }
+      },
+      "required": [
+        "fullName",
+        "unit",
+        "weekId",
+        "score",
+        "correctCount",
+        "choiceTotal",
+        "totalQuestions",
+        "timeTakenSeconds",
+        "submittedAt",
+        "syncedToGoogleSheet",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/app_config/admin_auth": {
+      "schema": { "$ref": "#/entities/AdminAuthConfig" },
+      "description": "Single document storing salted SHA-256 admin password hash."
+    },
+    "/app_config/sheet_config": {
+      "schema": { "$ref": "#/entities/SheetConfig" },
+      "description": "Single document storing shared Google Sheet and Apps Script Web App URLs."
+    },
+    "/app_config/question_bank": {
+      "schema": { "$ref": "#/entities/QuestionBank" },
+      "description": "Single document storing active contest questions synced live to all devices."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Collection of quiz submissions synced in real time across devices."
+    }
+  }
+}
