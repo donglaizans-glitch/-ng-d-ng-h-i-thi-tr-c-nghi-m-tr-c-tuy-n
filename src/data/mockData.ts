@@ -12,7 +12,7 @@ export const CONTEST_CONFIG = {
   edition: 'NĂM 2026',
   passScorePercent: 70,
   defaultTimeLimitMinutes: 20,
-  traditionMotto: 'SẴN SÀNG CHIẾN ĐẤU, KIÊN QUYẾT TIẾN CÔNG, LÀM CHỦ VÙNG BIỂN, QUYẾT CHIẾN QUYẾT THẮNG',
+  traditionMotto: 'SẴN SÀNG CHIẾN ĐẤU, CHÍNH QUY TINH NHUỆ, ĐOÀN KẾT HIỆP ĐỒNG, QUYẾT CHIẾN QUYẾT THẮNG',
 };
 
 export const MILITARY_UNITS: string[] = [
@@ -22,14 +22,14 @@ export const MILITARY_UNITS: string[] = [
   'Tàu 016 Quang Trung (Gepard 3.9)',
   'Tàu 26',
   'Hải đội 412 - Ban Chỉ huy Hải đội',
-  'Tàu 371 (Hải đội 412)',
-  'Tàu 372 (Hải đội 412)',
-  'Tàu 373 (Hải đội 412)',
-  'Tàu 374 (Hải đội 412)',
   'Tàu 375 (Hải đội 412)',
   'Tàu 376 (Hải đội 412)',
   'Tàu 381 (Hải đội 412)',
   'Hải đội 414 - Ban Chỉ huy Hải đội',
+  'Tàu 371 (Hải đội 414)',
+  'Tàu 372 (Hải đội 414)',
+  'Tàu 373 (Hải đội 414)',
+  'Tàu 374 (Hải đội 414)',
   'Phòng Tham mưu Lữ đoàn 162',
   'Phòng Chính trị Lữ đoàn 162',
   'Phòng Hậu cần - Kỹ thuật Lữ đoàn 162',

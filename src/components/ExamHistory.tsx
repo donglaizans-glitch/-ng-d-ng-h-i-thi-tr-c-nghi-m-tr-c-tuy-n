@@ -10,14 +10,13 @@ import {
   Clock, 
   Calendar, 
   Eye, 
-  Trash2, 
   Building2, 
   User, 
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
 import { SubmissionResult } from '../types';
-import { getLocalSubmissions, clearLocalSubmissions } from '../services/gasApi';
+import { getLocalSubmissions } from '../services/gasApi';
 
 interface ExamHistoryProps {
   onSelectResult: (res: SubmissionResult) => void;
@@ -33,13 +32,6 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
   useEffect(() => {
     setHistory(getLocalSubmissions());
   }, []);
-
-  const handleClearHistory = () => {
-    if (window.confirm('Đồng chí có chắc chắn muốn xóa toàn bộ lịch sử thi đã lưu trên trình duyệt?')) {
-      clearLocalSubmissions();
-      setHistory([]);
-    }
-  };
 
   const formatSeconds = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -61,16 +53,6 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
             </h2>
           </div>
         </div>
-
-        {history.length > 0 && (
-          <button
-            onClick={handleClearHistory}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600/30 hover:bg-red-600 text-red-200 hover:text-white transition-all border border-red-500/40 cursor-pointer whitespace-nowrap"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Xóa lịch sử</span>
-          </button>
-        )}
       </div>
 
       {/* History List */}

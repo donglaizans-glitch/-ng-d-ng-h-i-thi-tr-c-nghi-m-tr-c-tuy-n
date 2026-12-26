@@ -107,16 +107,27 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Right side military motto (floating directly on water) */}
-          <div className="hidden sm:flex items-center gap-3 max-w-xs lg:max-w-sm shrink-0">
-            <div className="text-right">
-              <div className="text-[10px] uppercase tracking-wider text-amber-300 font-extrabold drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                TRUYỀN THỐNG LỮ ĐOÀN 162
-              </div>
-              <div className="text-xs font-bold text-white italic leading-snug drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
-                “{CONTEST_CONFIG.traditionMotto}”
+          <div className="flex flex-col md:flex-row items-center gap-1 md:gap-2.5 lg:gap-3 shrink-0 mt-0.5 md:mt-0 w-full md:w-auto">
+            <div className="text-center md:text-right">
+              <div className="text-[clamp(0.5625rem,2.4vw,0.75rem)] md:text-[10px] lg:text-xs font-bold text-white italic leading-snug drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+                {(() => {
+                  const splitMarker = 'CHÍNH QUY TINH NHUỆ,';
+                  const idx = CONTEST_CONFIG.traditionMotto.indexOf(splitMarker);
+                  if (idx !== -1) {
+                    const firstLine = CONTEST_CONFIG.traditionMotto.slice(0, idx + splitMarker.length);
+                    const secondLine = CONTEST_CONFIG.traditionMotto.slice(idx + splitMarker.length).trim();
+                    return (
+                      <>
+                        <span className="block whitespace-nowrap">“{firstLine}</span>
+                        <span className="block whitespace-nowrap">{secondLine}”</span>
+                      </>
+                    );
+                  }
+                  return <>“{CONTEST_CONFIG.traditionMotto}”</>;
+                })()}
               </div>
             </div>
-            <div className="text-amber-300 font-black text-2xl shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+            <div className="hidden md:block text-amber-300 font-black text-xl lg:text-2xl shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
               ★
             </div>
           </div>
