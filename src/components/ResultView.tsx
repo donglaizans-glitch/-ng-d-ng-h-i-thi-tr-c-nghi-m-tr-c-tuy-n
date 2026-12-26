@@ -100,39 +100,16 @@ export const ResultView: React.FC<ResultViewProps> = ({
             <Trophy className="w-10 h-10 md:w-12 md:h-12" />
           </div>
 
-          <div>
-            <div className="text-xs md:text-sm uppercase tracking-widest font-extrabold text-amber-300">
-              BỘ TƯ LỆNH VÙNG 4 HẢI QUÂN • BAN CHỈ ĐẠO HỘI THI LỮ ĐOÀN 162
-            </div>
-            <h2 className="text-xl md:text-3xl font-black uppercase text-white mt-1 drop-shadow-md font-['Playfair_Display',serif]">
-              {isPerfect
-                ? 'CHÚC MỪNG ĐỒNG CHÍ ĐẠT ĐIỂM TUYỆT ĐỐI!'
-                : isPassed
-                ? 'HOÀN THÀNH XUẤT SẮC BÀI THI!'
-                : 'ĐỒNG CHÍ ĐÃ HOÀN THÀNH BÀI THI'}
-            </h2>
-            <p className="text-xs md:text-sm text-slate-200 mt-1">
-              Bài thi: <strong className="text-amber-200">{result.weekTitle}</strong>
-            </p>
-          </div>
-
-          {/* Sync Status Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-900/80 border border-blue-400/40 text-blue-200">
-            {result.syncedToGoogleSheet ? (
-              <>
-                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Đã ghi điểm tự động vào Google Sheets</span>
-              </>
-            ) : (
-              <>
-                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span>Lưu kết quả trên hệ thống</span>
-              </>
-            )}
-          </div>
+          <h2 className="text-xl md:text-3xl font-black uppercase text-white mt-1 drop-shadow-md font-['Playfair_Display',serif]">
+            {isPerfect
+              ? 'CHÚC MỪNG ĐẠT ĐIỂM TUYỆT ĐỐI!'
+              : isPassed
+              ? 'HOÀN THÀNH XUẤT SẮC BÀI THI!'
+              : 'ĐÃ HOÀN THÀNH BÀI THI'}
+          </h2>
 
           {/* Key Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15">
               <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Điểm số</div>
               <div className="text-2xl md:text-3xl font-black text-amber-300 mt-0.5">
@@ -141,7 +118,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
             </div>
 
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15">
-              <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Đúng trắc nghiệm</div>
+              <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Số câu đúng</div>
               <div className="text-2xl md:text-3xl font-black text-emerald-300 mt-0.5">
                 {result.correctCount}<span className="text-xs text-slate-300 font-normal">/{Math.max(1, (result.totalQuestions || 21) - 1)}</span>
               </div>
@@ -155,17 +132,9 @@ export const ResultView: React.FC<ResultViewProps> = ({
             </div>
 
             <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15">
-              <div className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Dự đoán đúng 20 câu</div>
+              <div className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Dự đoán</div>
               <div className="text-lg md:text-xl font-black text-amber-300 mt-1">
                 {result.predictedCorrectAnswers || result.predictedParticipants ? `${(result.predictedCorrectAnswers || result.predictedParticipants)?.toLocaleString('vi-VN')} người` : '—'}
-              </div>
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15 col-span-2 sm:col-span-1">
-              <div className="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Google Sheets</div>
-              <div className="text-xs md:text-sm font-bold text-emerald-300 mt-1.5 flex items-center justify-center gap-1">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="truncate">{result.syncedToGoogleSheet ? 'Đã gửi trực tuyến' : 'Đã lưu máy'}</span>
               </div>
             </div>
           </div>
@@ -221,18 +190,18 @@ export const ResultView: React.FC<ResultViewProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             onClick={onRetake}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-md cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4 text-slate-600" />
-            <span>Thi lại để rèn luyện</span>
+            <RotateCcw className="w-4 h-4" />
+            <span>Thi lại ngay</span>
           </button>
 
           <button
             onClick={onSwitchWeek}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all shadow-md cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-all cursor-pointer"
           >
-            <Calendar className="w-4 h-4" />
-            <span>Chuyển sang tuần thi khác</span>
+            <Calendar className="w-4 h-4 text-slate-600" />
+            <span>Về trang chủ</span>
           </button>
         </div>
       </div>
@@ -246,7 +215,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
           >
             <div className="flex items-center gap-2 font-bold text-sm md:text-base text-slate-800">
               <FileCheck className="w-5 h-5 text-blue-900" />
-              <span>CHI TIẾT BÀI LÀM VÀ ĐÁP ÁN ĐÚNG ({result.reviews.length} CÂU)</span>
+              <span>XEM LẠI BÀI LÀM ({result.reviews.length} CÂU)</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span>{showDetailedReview ? 'Thu gọn' : 'Xem chi tiết'}</span>
@@ -289,16 +258,11 @@ export const ResultView: React.FC<ResultViewProps> = ({
 
                     {/* Prediction Question View (Câu 21) */}
                     {rev.type === 'prediction' ? (
-                      <div className="ml-9 p-4 bg-amber-50 rounded-xl border border-amber-300 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-700">Dự đoán số người trả lời đúng 20 câu:</span>
-                          <span className="font-mono font-black text-sm text-[#0B2545] bg-white px-3 py-1 rounded-lg border border-amber-300">
-                            {rev.userAnswer || 'Chưa nhập'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 italic">
-                          * Con số này đã được tổng hợp về Google Sheets của Ban Quản trị để xét giải thưởng khi các bài thi có cùng số điểm và thời gian làm bài.
-                        </p>
+                      <div className="ml-9 p-3.5 bg-amber-50 rounded-xl border border-amber-300 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-700">Dự đoán:</span>
+                        <span className="font-mono font-black text-sm text-[#0B2545] bg-white px-3 py-1 rounded-lg border border-amber-300">
+                          {rev.userAnswer || 'Chưa nhập'}
+                        </span>
                       </div>
                     ) : (
                       /* Multiple choice options (Câu 1 - 20) */
@@ -350,7 +314,7 @@ export const ResultView: React.FC<ResultViewProps> = ({
                       <div className="ml-9 p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs text-amber-900 leading-relaxed flex items-start gap-2">
                         <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <strong className="text-amber-950">Giải thích chi tiết: </strong>
+                          <strong className="text-amber-950">Giải thích: </strong>
                           {rev.explanation}
                         </div>
                       </div>

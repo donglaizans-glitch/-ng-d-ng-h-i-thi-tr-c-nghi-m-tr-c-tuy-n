@@ -6,8 +6,8 @@
 import { WeekInfo, Question, LeaderboardEntry } from '../types';
 
 export const CONTEST_CONFIG = {
-  title: 'HỘI THI TRẮC NGHIỆM TRỰC TUYẾN TÌM HIỂU TRUYỀN THỐNG LỮ ĐOÀN 162',
-  subTitle: 'CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY THÀNH LẬP LỮ ĐOÀN (09/01/2002 – 09/01/2027)',
+  title: 'CUỘC THI TÌM HIỂU TRUYỀN THỐNG LỮ ĐOÀN 162',
+  subTitle: 'CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY TRUYỀN THỐNG LỮ ĐOÀN (09/01/2002-09/01/2027)',
   organizer: 'BỘ TƯ LỆNH VÙNG 4 HẢI QUÂN - LỮ ĐOÀN 162',
   edition: 'NĂM 2026',
   passScorePercent: 70,
@@ -376,8 +376,8 @@ export const MOCK_QUESTIONS: Record<string, Question[]> = {
     {
       id: 21,
       type: 'prediction',
-      question: 'CÂU DỰ ĐOÁN (CÂU PHỤ PHÂN ĐỊNH GIẢI THƯỞNG): Theo đồng chí, có bao nhiêu người trả lời đúng tất cả 20 câu hỏi trắc nghiệm trong tuần này?',
-      predictionPrompt: 'Nhập số người dự đoán trả lời đúng 20/20 câu (Ví dụ: 125)',
+      question: 'Theo đồng chí, có bao nhiêu người trả lời đúng tất cả 20 câu hỏi trắc nghiệm trong cuộc thi này?',
+      predictionPrompt: 'Nhập số người dự đoán trả lời đúng 20/20 câu',
       topic: 'Dự đoán số người trả lời đúng',
       explanation: 'Câu hỏi phụ bắt buộc dùng để phân định giải thưởng khi có nhiều thí sinh đạt cùng điểm số và thời gian làm bài.'
     }

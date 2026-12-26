@@ -272,26 +272,7 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                   CÂU HỎI {String(currentIndex + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
                   {currentQ.type === 'prediction' && ' (CÂU DỰ ĐOÁN)'}
                 </span>
-
-                {currentQ.topic && (
-                  <span className="text-[11px] font-semibold text-blue-900 bg-blue-100 px-2 py-0.5 rounded-full border border-blue-200 hidden sm:inline">
-                    {currentQ.topic}
-                  </span>
-                )}
               </div>
-
-              {/* Bookmark / Flag Button */}
-              <button
-                onClick={handleToggleFlag}
-                className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-lg border transition-all cursor-pointer ${
-                  flagged[currentQ.id]
-                    ? 'bg-amber-100 text-amber-900 border-amber-400'
-                    : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                }`}
-              >
-                <Bookmark className={`w-3.5 h-3.5 ${flagged[currentQ.id] ? 'fill-amber-500 text-amber-600' : ''}`} />
-                <span>{flagged[currentQ.id] ? 'Đã đánh dấu' : 'Đánh dấu xem lại'}</span>
-              </button>
             </div>
 
             {/* Question Body */}
@@ -300,21 +281,12 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                 {currentQ.question}
               </h3>
 
-              {/* CASE 1: PREDICTION QUESTION (Câu 21) */}
+              {/* CASE 1: PREDICTION QUESTION */}
               {currentQ.type === 'prediction' ? (
                 <div className="space-y-4 bg-amber-50/60 p-6 rounded-2xl border-2 border-amber-300">
-                  <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
-                    <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
-                    <span>CÂU DỰ ĐOÁN SỐ NGƯỜI TRẢ LỜI ĐÚNG {choiceCount} CÂU TRẮC NGHIỆM (CÂU PHỤ PHÂN ĐỊNH THỨ HẠNG)</span>
-                  </div>
-
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Dự đoán tổng số cán bộ, chiến sĩ và đoàn viên trả lời đúng tất cả {choiceCount} câu hỏi trắc nghiệm kiến thức trong tuần thi này. Con số dự đoán này là tiêu chí phụ đặc biệt quan trọng để Ban Tổ chức và Google Sheets tự động xếp hạng phân định giải thưởng khi các bài thi có cùng điểm số và thời gian làm bài.
-                  </p>
-
-                  <div className="max-w-md space-y-3 pt-2">
+                  <div className="max-w-md space-y-3">
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                      Dự đoán của đồng chí (Số người trả lời đúng {choiceCount}/{choiceCount} câu):
+                      Số người dự đoán trả lời đúng {choiceCount}/{choiceCount} câu:
                     </label>
                     <div className="relative">
                       <Users className="w-5 h-5 text-amber-600 absolute left-3.5 top-3.5" />
@@ -412,19 +384,6 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                 <span>Câu trước</span>
               </button>
 
-              <div className="text-xs text-slate-400 hidden sm:flex items-center gap-2">
-                {currentQ.type !== 'prediction' ? (
-                  <>
-                    <span>Phím tắt:</span>
-                    <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 font-bold">1/2/3/4</span>
-                    <span>hoặc</span>
-                    <span className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-600 font-bold">A/B/C/D</span>
-                  </>
-                ) : (
-                  <span className="text-amber-700 font-medium">Nhập số người dự đoán và bấm nộp bài</span>
-                )}
-              </div>
-
               {currentIndex < totalCount - 1 ? (
                 <button
                   onClick={() => setCurrentIndex(prev => Math.min(totalCount - 1, prev + 1))}
@@ -509,16 +468,8 @@ export const QuizExam: React.FC<QuizExamProps> = ({
               {/* Legend */}
               <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-3.5 h-3.5 rounded bg-emerald-600 border border-emerald-700"></div>
-                  <span>Đã trả lời ({answeredCount})</span>
-                </div>
-                <div className="flex items-center gap-1.5">
                   <div className="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-300"></div>
                   <span>Chưa làm ({unansweredCount})</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3.5 h-3.5 rounded bg-amber-400 border border-amber-500"></div>
-                  <span>Đã đánh dấu ({Object.values(flagged).filter(Boolean).length})</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-amber-600">★</span>
@@ -564,25 +515,18 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                   <Send className="w-8 h-8" />
                 </div>
                 <h4 className="font-bold text-slate-800 text-lg">
-                  Đồng chí có chắc chắn muốn nộp bài?
+                  Xác nhận nộp bài?
                 </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  Kết quả sẽ được tổng hợp tự động về bảng điều khiển quản trị và đồng bộ lên Google Sheets!
-                </p>
               </div>
 
               {/* Statistics summary */}
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Tổng số câu hỏi:</span>
-                  <span className="font-bold text-slate-900">{totalCount} câu ({choiceCount} trắc nghiệm + {predictionQuestion ? '1 dự đoán' : '0 dự đoán'})</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Số câu đã hoàn thành:</span>
+                  <span className="text-slate-600">Đã hoàn thành:</span>
                   <span className="font-bold text-emerald-700">{answeredCount}/{totalCount} câu</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Dự đoán người đúng {choiceCount} câu (Câu {totalCount}):</span>
+                  <span className="text-slate-600">Câu dự đoán:</span>
                   <span className={`font-mono font-bold ${predictionAnswer ? 'text-[#0B2545]' : 'text-red-600'}`}>
                     {predictionAnswer ? `${Number(predictionAnswer).toLocaleString('vi-VN')} người` : 'Chưa nhập'}
                   </span>

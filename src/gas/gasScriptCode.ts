@@ -5,90 +5,101 @@
 
 export const GAS_SCRIPT_SOURCE = `/**
  * =========================================================================================
- * GOOGLE APPS SCRIPT (GAS) - HỘI THI TRỰC TUYẾN TÌM HIỂU LỮ ĐOÀN 162 (VÙNG 4 HẢI QUÂN)
- * Thiết kế 21 câu: 20 câu trắc nghiệm kiến thức + Câu 21 dự đoán số người trả lời đúng 20 câu
- * Tự động cập nhật kết quả thi vào Google Sheets (KetQua + 5 bảng KQ_Tuan_1..4 & KQ_TongHop)
- * =========================================================================================
+ * GOOGLE APPS SCRIPT (GAS) - CUỘC THI TÌM HIỂU TRUYỀN THỐNG LỮ ĐOÀN 162 (VÙNG 4 HẢI QUÂN)
+ * Phiên bản v5: 1 trang duy nhất "KetQua" gồm 6 cột có tô màu đẹp mắt:
+ *   A: Thời gian nộp (giờ ở dòng trên, ngày ở dòng dưới)
+ *   B: Họ và tên
+ *   C: Đơn vị
+ *   D: Số câu đúng (ví dụ: 18/20) - tự động tô màu theo mức điểm
+ *   E: Dự đoán
+ *   F: Thời gian làm (ví dụ: 02:15)
  *
- * HƯỚNG DẪN TRIỂN KHAI NHANH:
- * 1. Mở trang tính Google Sheet của bạn.
- * 2. Vào menu "Tiện ích mở rộng" (Extensions) -> "Apps Script".
- * 3. Xóa hết mã mặc định, dán toàn bộ đoạn mã này vào file Code.gs -> Lưu (Ctrl + S).
- * 4. Nhấn "Triển khai" (Deploy) -> "Tùy chọn triển khai mới" (New deployment).
- * 5. Chọn loại "Ứng dụng web" (Web App):
- *    - Thực thi dưới dạng (Execute as): "Tôi" (Me)
- *    - Ai có quyền truy cập (Who has access): "Bất kỳ ai" (Anyone) -> RẤT QUAN TRỌNG!
- * 6. Nhấn "Triển khai" -> Cấp quyền cho Google Sheet nếu được hỏi.
- * 7. Sao chép "URL ứng dụng web" (dạng https://script.google.com/macros/s/.../exec) và dán vào mục "Liên kết Sheet" trên web thi!
+ * HƯỚNG DẪN CẬP NHẬT:
+ * 1. Mở Google Sheet -> "Tiện ích mở rộng" -> "Apps Script".
+ * 2. Nhấn Ctrl + A -> Delete -> dán toàn bộ mã này vào Code.gs -> Lưu (Ctrl + S).
+ * 3. Triển khai -> Quản lý triển khai -> Sửa (bút chì) -> Phiên bản chọn "Phiên bản mới" -> Triển khai.
+ *    (Nếu làm lần đầu: Triển khai -> Tùy chọn triển khai mới -> Ứng dụng web -> Thực thi: Tôi -> Truy cập: Bất kỳ ai).
+ * =========================================================================================
  */
 
 var CONFIG = {
-  SHEET_WEEKS: ['Tuan_1', 'Tuan_2', 'Tuan_3', 'Tuan_4'],
   SHEET_RESULTS: 'KetQua',
-  SHEET_SUMMARY_PREFIX: 'KQ_',
-  SHEET_SUMMARY_ALL: 'KQ_TongHop',
-  TOTAL_QUESTIONS: 21,
-  CHOICE_QUESTIONS: 20,
-  MAX_LEADERBOARD_ENTRIES: 100
+  HEADERS: [
+    'Thời gian nộp',
+    'Họ và tên',
+    'Đơn vị',
+    'Số câu đúng',
+    'Dự đoán',
+    'Thời gian làm'
+  ],
+  COL_WIDTHS: [140, 230, 270, 130, 115, 135],
+  HEADER_BG: '#0B2545',
+  HEADER_FG: '#FFFFFF',
+  HEADER_BORDER: '#D4AF37',
+  ROW_EVEN_BG: '#FFFFFF',
+  ROW_ODD_BG: '#F1F5F9',
+  TIME_COL_BG: '#EFF6FF',
+  PRED_COL_BG: '#FFFBEB',
+  BORDER_COLOR: '#CBD5E1'
 };
 
+/**
+ * Xử lý yêu cầu GET
+ */
 function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'ping';
-    var week = (e && e.parameter && e.parameter.week) ? e.parameter.week : 'Tuan_1';
 
     if (action === 'ping') {
       return createJsonResponse({
         success: true,
-        scriptVersion: 3,
-        message: 'Google Apps Script Lữ đoàn 162 (bản mới v3) đang hoạt động bình thường!',
+        scriptVersion: 5,
+        singleSheet: true,
+        sheetName: CONFIG.SHEET_RESULTS,
+        message: 'Google Apps Script v5 (6 cột tô màu đẹp - 1 trang KetQua) đang hoạt động tốt!',
         timestamp: new Date().toISOString()
       });
     }
 
     if (action === 'initSheets') {
-      var initResult = initializeContestSheets();
+      var sheet = ensureSingleResultSheet(true);
+      styleHeaderRow(sheet);
       return createJsonResponse({
         success: true,
-        message: 'Đã khởi tạo thành công cấu trúc Google Sheets và các bảng kết quả!',
-        details: initResult
+        scriptVersion: 5,
+        message: 'Đã khởi tạo & làm đẹp trang tính duy nhất "' + sheet.getName() + '"!'
       });
     }
 
-    if (action === 'getQuestions') {
-      var questions = getQuestionsFromSheet(week, false);
+    if (action === 'getAllSubmissions' || action === 'getLeaderboard') {
+      var submissions = readAllSubmissionsFromSheet();
+      if (action === 'getLeaderboard') {
+        submissions.sort(function(a, b) {
+          if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+          return a.timeTakenSeconds - b.timeTakenSeconds;
+        });
+        for (var i = 0; i < submissions.length; i++) {
+          submissions[i].rank = i + 1;
+        }
+        return createJsonResponse({
+          success: true,
+          scriptVersion: 5,
+          leaderboard: submissions
+        });
+      }
       return createJsonResponse({
         success: true,
-        week: week,
-        total: questions.length,
-        questions: questions
-      });
-    }
-
-    if (action === 'getLeaderboard') {
-      var leaderboard = getLeaderboardFromSheet(week);
-      return createJsonResponse({
-        success: true,
-        week: week,
-        leaderboard: leaderboard
-      });
-    }
-
-    if (action === 'getAllSubmissions') {
-      var allSubmissions = getAllSubmissionsFromSheet(week);
-      return createJsonResponse({
-        success: true,
-        week: week,
-        total: allSubmissions.length,
-        submissions: allSubmissions
+        scriptVersion: 5,
+        total: submissions.length,
+        submissions: submissions
       });
     }
 
     return createJsonResponse({
       success: false,
+      scriptVersion: 5,
       error: 'Hành động không hợp lệ: ' + action
     });
-
   } catch (error) {
     return createJsonResponse({
       success: false,
@@ -97,6 +108,11 @@ function doGet(e) {
   }
 }
 
+/**
+ * Xử lý yêu cầu POST:
+ * - action === 'syncResults': Làm sạch trùng lặp, định dạng lại 6 cột tô màu đẹp cho toàn bộ trang KetQua
+ * - Mặc định (nộp bài thi): Ghi thêm 1 dòng kết quả mới (giữ đủ mọi lượt thi lại) và tô màu dòng đó
+ */
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
@@ -117,536 +133,598 @@ function doPost(e) {
     }
 
     var payload = JSON.parse(e.postData.contents);
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // Chế độ 1: Đồng bộ toàn bộ kết quả & cập nhật 5 bảng báo cáo tự động
     if (payload.action === 'syncResults') {
-      var syncRows = Array.isArray(payload.rows) ? payload.rows : [];
-      var syncedCount = syncAllResultsToSheets(ss, syncRows);
+      var syncedCount = syncAllResultsToSingleSheet(payload.rows || []);
       return createJsonResponse({
         success: true,
-        scriptVersion: 3,
+        scriptVersion: 5,
         syncedAction: 'syncResults',
-        message: 'Đã tự động cập nhật ' + syncedCount + ' kết quả và 5 bảng báo cáo lên Google Sheet!',
-        syncedCount: syncedCount
+        syncedCount: syncedCount,
+        message: 'Đã làm sạch & cập nhật ' + syncedCount + ' lượt thi (6 cột có màu đẹp) vào trang "' + CONFIG.SHEET_RESULTS + '"!'
       });
     }
 
-    // Chế độ 1b: Đồng bộ bộ câu hỏi (từ file Excel trên web) vào đúng tab Tuan_1..4
-    if (payload.action === 'syncQuestions') {
-      var qWeek = (payload.week || 'Tuan_1').toString().trim();
-      var qList = Array.isArray(payload.questions) ? payload.questions : [];
-      var predText = payload.predictionText ? payload.predictionText.toString().trim() : '';
-      var updatedCount = syncWeekQuestionsToSheet(ss, qWeek, qList, predText);
-      return createJsonResponse({
-        success: true,
-        scriptVersion: 3,
-        syncedAction: 'syncQuestions',
-        message: 'Đã tự động cập nhật ' + updatedCount + ' câu trắc nghiệm + 1 câu dự đoán vào sheet ' + qWeek + '!',
-        count: updatedCount,
-        week: qWeek
-      });
-    }
-
-    // Chế độ 2: Thí sinh nộp bài thi
-    var week = payload.week || 'Tuan_1';
+    // Ghi 1 lượt nộp bài mới (mỗi lượt 1 dòng, cho phép thi lại nhiều lần)
     var candidate = payload.candidate || {};
-    var userAnswers = payload.answers || {};
-    var timeTakenSeconds = Number(payload.timeTakenSeconds) || 0;
-    var predictedCorrectAnswers = Number(
-      payload.predictedCorrectAnswers ||
-      payload.predictedParticipants ||
-      userAnswers['21'] ||
-      userAnswers[21] ||
-      0
-    ) || 0;
+    var fullName = String(candidate.fullName || 'Thí sinh').trim();
+    var unit = String(candidate.unit || '').trim();
+    var phoneOrId = String(candidate.phoneOrId || '').trim();
+    var timeTakenSeconds = Math.max(0, Number(payload.timeTakenSeconds) || 0);
 
-    var fullQuestions = getQuestionsFromSheet(week, true);
-    var score = 0;
-    var correctCount = 0;
-    var totalQuestions = CONFIG.TOTAL_QUESTIONS;
-    var reviews = [];
+    var fallback = payload.fallbackResult || {};
+    var correctCount = Number(fallback.correctCount !== undefined ? fallback.correctCount : payload.correctCount) || 0;
+    var totalQuestions = Number(fallback.totalQuestions !== undefined ? fallback.totalQuestions : payload.totalQuestions) || 20;
+    var choiceTotal = Number(fallback.choiceTotal !== undefined ? fallback.choiceTotal : (totalQuestions > 1 ? totalQuestions - 1 : totalQuestions)) || 20;
+    if (correctCount > choiceTotal) choiceTotal = correctCount;
+    var score = Math.round((correctCount / Math.max(1, choiceTotal)) * 100);
 
-    if (fullQuestions && fullQuestions.length > 0) {
-      var choiceCount = 0;
-      for (var i = 0; i < fullQuestions.length; i++) {
-        var q = fullQuestions[i];
-        var qId = q.id;
+    var rawPred = fallback.predictedCorrectAnswers !== undefined
+      ? fallback.predictedCorrectAnswers
+      : (payload.predictedCorrectAnswers !== undefined ? payload.predictedCorrectAnswers : '');
+    var predictionVal = normalizePrediction(rawPred);
 
-        if (qId === 21 || q.type === 'prediction') {
-          reviews.push({
-            questionId: 21,
-            question: q.question,
-            type: 'prediction',
-            userAnswer: predictedCorrectAnswers ? predictedCorrectAnswers + ' người' : 'Chưa nhập',
-            correctAnswer: 'Số lượng thực tế do BTC công bố',
-            isCorrect: true,
-            predictedValue: predictedCorrectAnswers,
-            explanation: q.explanation || 'Câu dự đoán số người trả lời đúng 20 câu trắc nghiệm tuần thi dùng để phân định giải thưởng.'
-          });
-          continue;
-        }
+    var nowParts = formatDateTimeParts(new Date());
+    var submittedAtText = nowParts.timeStr + '\\n' + nowParts.dateStr;
 
-        choiceCount++;
-        var userAns = (userAnswers[qId] || '').toString().trim().toUpperCase();
-        var correctAns = (q.correctOption || '').toString().trim().toUpperCase();
-        var isCorrect = (userAns === correctAns && correctAns !== '');
-        if (isCorrect) correctCount++;
-
-        reviews.push({
-          questionId: qId,
-          question: q.question,
-          type: 'choice',
-          options: q.options,
-          userAnswer: userAns || null,
-          correctAnswer: correctAns,
-          isCorrect: isCorrect,
-          explanation: q.explanation || ''
-        });
-      }
-      var divisor = choiceCount > 0 ? choiceCount : CONFIG.CHOICE_QUESTIONS;
-      score = Math.round((correctCount / divisor) * 100);
-      totalQuestions = fullQuestions.length;
-    } else if (payload.fallbackResult) {
-      score = Number(payload.fallbackResult.score) || 0;
-      correctCount = Number(payload.fallbackResult.correctCount) || 0;
-      totalQuestions = Number(payload.fallbackResult.totalQuestions) || CONFIG.TOTAL_QUESTIONS;
-      predictedCorrectAnswers = Number(payload.fallbackResult.predictedCorrectAnswers) || predictedCorrectAnswers;
-      reviews = Array.isArray(payload.fallbackResult.reviews) ? payload.fallbackResult.reviews : [];
-    } else {
-      return createJsonResponse({
-        success: false,
-        error: 'Không tìm thấy câu hỏi của ' + week + ' trên Sheet và không có dữ liệu điểm dự phòng!'
-      });
+    var sheet = ensureSingleResultSheet(false);
+    var nextRow = sheet.getLastRow() + 1;
+    if (nextRow < 2) {
+      styleHeaderRow(sheet);
+      nextRow = 2;
     }
 
-    var resultSheet = ensureResultSheet(ss);
-    var nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd HH:mm:ss');
-    resultSheet.appendRow([
-      nowStr,
-      week,
-      candidate.fullName || 'Ẩn danh',
-      candidate.unit || 'Chưa xác định',
-      candidate.phoneOrId || '',
-      score,
-      correctCount,
-      totalQuestions,
-      timeTakenSeconds,
-      predictedCorrectAnswers,
-      JSON.stringify(userAnswers)
-    ]);
+    var rowValues = [[
+      submittedAtText,
+      fullName,
+      unit,
+      correctCount + '/' + choiceTotal,
+      predictionVal,
+      formatDuration(timeTakenSeconds)
+    ]];
 
-    rebuildSummarySheetsFromKetQua(ss);
-
-    var rank = calculateRank(resultSheet, week, score, timeTakenSeconds);
+    var rowRange = sheet.getRange(nextRow, 1, 1, CONFIG.HEADERS.length);
+    sheet.getRange(nextRow, 1).setNumberFormat('@');
+    sheet.getRange(nextRow, 4).setNumberFormat('@');
+    sheet.getRange(nextRow, 6).setNumberFormat('@');
+    rowRange.setValues(rowValues);
+    styleSingleDataRow(sheet, nextRow, correctCount, choiceTotal);
 
     return createJsonResponse({
       success: true,
-      message: 'Nộp bài thành công và đã tự động cập nhật Google Sheets!',
+      scriptVersion: 5,
       result: {
-        week: week,
         score: score,
         maxScore: 100,
         correctCount: correctCount,
         totalQuestions: totalQuestions,
         timeTakenSeconds: timeTakenSeconds,
-        predictedCorrectAnswers: predictedCorrectAnswers,
-        predictedParticipants: predictedCorrectAnswers,
-        submittedAt: nowStr,
-        rank: rank,
-        reviews: reviews
+        submittedAt: nowParts.dateStr + ' ' + nowParts.timeStr,
+        predictedCorrectAnswers: predictionVal !== '' ? Number(predictionVal) : undefined,
+        phoneOrId: phoneOrId,
+        reviews: Array.isArray(fallback.reviews) ? fallback.reviews : []
       }
     });
-
-  } catch (err) {
+  } catch (error) {
     return createJsonResponse({
       success: false,
-      error: 'Lỗi xử lý dữ liệu: ' + err.toString()
+      error: error.toString()
     });
   } finally {
     lock.releaseLock();
   }
 }
 
-function ensureResultSheet(ss) {
-  var resultSheet = ss.getSheetByName(CONFIG.SHEET_RESULTS);
-  if (!resultSheet) {
-    resultSheet = ss.insertSheet(CONFIG.SHEET_RESULTS);
-  }
-  if (resultSheet.getLastRow() === 0) {
-    var headers = [
-      'Thời gian',
-      'Tuần thi',
-      'Họ và tên',
-      'Tàu / Đơn vị',
-      'SĐT/Mã QN',
-      'Điểm số',
-      'Số câu đúng (trên 20)',
-      'Tổng số câu (21)',
-      'Thời gian làm bài (giây)',
-      'Dự đoán số người đúng 20 câu (Câu 21)',
-      'Chi tiết nộp'
-    ];
-    resultSheet.appendRow(headers);
-    resultSheet.getRange(1, 1, 1, headers.length)
-      .setFontWeight('bold')
-      .setBackground('#133E87')
-      .setFontColor('#FFFFFF');
-    resultSheet.setFrozenRows(1);
-  }
-  return resultSheet;
-}
-
-function syncAllResultsToSheets(ss, incomingRows) {
-  var resultSheet = ensureResultSheet(ss);
-
-  var existingData = resultSheet.getDataRange().getValues();
-  var seen = {};
-  for (var r = 1; r < existingData.length; r++) {
-    var ex = existingData[r];
-    var exKey = makeSubmissionKey(ex[2], ex[1], ex[0], ex[5]);
-    seen[exKey] = true;
-  }
-
-  var appended = 0;
-  for (var i = 0; i < incomingRows.length; i++) {
-    var item = incomingRows[i];
-    if (!item || !item.fullName) continue;
-    var wId = (item.weekId || 'Tuan_1').toString().trim();
-    var subAt = (item.submittedAt || '').toString().trim();
-    var scoreVal = Number(item.score) || 0;
-    var key = makeSubmissionKey(item.fullName, wId, subAt, scoreVal);
-    if (seen[key]) continue;
-    seen[key] = true;
-
-    resultSheet.appendRow([
-      subAt || Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd HH:mm:ss'),
-      wId,
-      item.fullName.toString(),
-      (item.unit || '').toString(),
-      (item.phoneOrId || '').toString(),
-      scoreVal,
-      Number(item.correctCount) || 0,
-      Number(item.totalQuestions) || 21,
-      Number(item.timeTakenSeconds) || 0,
-      item.predictedCorrectAnswers !== undefined ? Number(item.predictedCorrectAnswers) || 0 : '',
-      'DongBoTuWeb'
-    ]);
-    appended++;
-  }
-
-  rebuildSummarySheetsFromKetQua(ss);
-  return Math.max(appended, existingData.length > 1 ? existingData.length - 1 : incomingRows.length);
-}
-
-function syncWeekQuestionsToSheet(ss, weekName, choiceQuestions, predictionText) {
-  var headers = ['ID', 'CauHoi', 'DapAnA', 'DapAnB', 'DapAnC', 'DapAnD', 'DapAnDung', 'GiaiThich'];
-  var sheet = ss.getSheetByName(weekName);
-  var existingPred = 'CÂU DỰ ĐOÁN (CÂU PHỤ PHÂN ĐỊNH GIẢI THƯỞNG): Theo đồng chí, có bao nhiêu người trả lời đúng tất cả câu hỏi trắc nghiệm trong tuần này?';
-  var existingPredExp = 'Câu dự đoán số người trả lời đúng tất cả câu trắc nghiệm dùng để phân định giải thưởng khi đồng điểm và đồng thời gian.';
-
-  if (sheet) {
-    var oldData = sheet.getDataRange().getValues();
-    for (var r = 1; r < oldData.length; r++) {
-      var rowId = Number(oldData[r][0]) || 0;
-      var rowText = (oldData[r][1] || '').toString().trim();
-      if (rowId === 21 || rowText.toUpperCase().indexOf('DỰ ĐOÁN') !== -1) {
-        if (rowText) existingPred = rowText;
-        if (oldData[r][7]) existingPredExp = oldData[r][7].toString();
-        break;
-      }
-    }
-  } else {
-    sheet = ss.insertSheet(weekName);
-  }
-
-  sheet.clear();
-
-  var values = [headers];
-  var count = 0;
-  for (var i = 0; i < choiceQuestions.length && i < CONFIG.CHOICE_QUESTIONS; i++) {
-    var q = choiceQuestions[i];
-    if (!q || !q.question) continue;
-    count++;
-    var opts = q.options || {};
-    values.push([
-      count,
-      q.question.toString().trim(),
-      (opts.A || q.optionA || '').toString().trim(),
-      (opts.B || q.optionB || '').toString().trim(),
-      (opts.C || q.optionC || '').toString().trim(),
-      (opts.D || q.optionD || '').toString().trim(),
-      (q.correctOption || 'A').toString().trim().toUpperCase(),
-      (q.explanation || '').toString().trim()
-    ]);
-  }
-
-  values.push([
-    21,
-    predictionText || existingPred,
-    '',
-    '',
-    '',
-    '',
-    '',
-    existingPredExp
-  ]);
-
-  sheet.getRange(1, 1, values.length, headers.length).setValues(values);
-  sheet.getRange(1, 1, 1, headers.length)
-    .setFontWeight('bold')
-    .setBackground('#0B2545')
-    .setFontColor('#FFFFFF');
-  sheet.setFrozenRows(1);
-
-  return count;
-}
-
-function makeSubmissionKey(fullName, weekId, submittedAt, score) {
-  return (
-    (fullName || '').toString().trim().toLowerCase() + '|' +
-    (weekId || '').toString().trim() + '|' +
-    (submittedAt || '').toString().trim() + '|' +
-    (Number(score) || 0)
-  );
-}
-
-function rebuildSummarySheetsFromKetQua(ss) {
-  var allRows = getAllSubmissionsFromSheet('');
-  var headers = [
-    'Hạng',
-    'Họ và tên',
-    'Tàu / Đơn vị',
-    'SĐT / Mã QN',
-    'Tuần thi',
-    'Điểm số',
-    'Số câu đúng',
-    'Tổng câu',
-    'Thời gian (giây)',
-    'Dự đoán số người đúng',
-    'Thời điểm nộp'
-  ];
-
-  for (var w = 0; w < CONFIG.SHEET_WEEKS.length; w++) {
-    var weekId = CONFIG.SHEET_WEEKS[w];
-    var weekRows = allRows.filter(function(r) { return r.weekId === weekId; });
-    writeFormattedResultSheet(ss, CONFIG.SHEET_SUMMARY_PREFIX + weekId, 'KẾT QUẢ ' + weekId.replace('Tuan_', 'TUẦN '), headers, weekRows);
-  }
-
-  writeFormattedResultSheet(ss, CONFIG.SHEET_SUMMARY_ALL, 'TỔNG HỢP KẾT QUẢ CẢ 4 TUẦN', headers, allRows);
-  var summarySheet = ss.getSheetByName(CONFIG.SHEET_SUMMARY_ALL);
-  if (summarySheet && summarySheet.getIndex() !== 1) {
-    ss.setActiveSheet(summarySheet);
-    ss.moveActiveSheet(1);
-  }
-}
-
-function writeFormattedResultSheet(ss, sheetName, title, headers, rows) {
-  var sheet = ss.getSheetByName(sheetName);
-  if (!sheet) {
-    sheet = ss.insertSheet(sheetName);
-  }
-  sheet.clear();
-
-  var sorted = rows.slice().sort(function(a, b) {
-    if (b.score !== a.score) return b.score - a.score;
-    if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
-    return a.timeTakenSeconds - b.timeTakenSeconds;
-  });
-
-  var values = [[title + ' (Cập nhật: ' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm') + ')']];
-  values.push(headers);
-
-  for (var i = 0; i < sorted.length; i++) {
-    var item = sorted[i];
-    values.push([
-      i + 1,
-      item.fullName,
-      item.unit,
-      item.phoneOrId,
-      item.weekId.replace('Tuan_', 'Tuần '),
-      item.score,
-      item.correctCount,
-      item.totalQuestions,
-      item.timeTakenSeconds,
-      item.predictedCorrectAnswers || '',
-      item.submittedAt
-    ]);
-  }
-
-  var maxCols = headers.length;
-  for (var r = 0; r < values.length; r++) {
-    while (values[r].length < maxCols) values[r].push('');
-  }
-
-  sheet.getRange(1, 1, values.length, maxCols).setValues(values);
-  sheet.getRange(1, 1, 1, maxCols).merge()
-    .setFontWeight('bold')
-    .setFontSize(12)
-    .setBackground('#0B2545')
-    .setFontColor('#FDE68A');
-  sheet.getRange(2, 1, 1, maxCols)
-    .setFontWeight('bold')
-    .setBackground('#137333')
-    .setFontColor('#FFFFFF');
-  sheet.setFrozenRows(2);
-}
-
-function getQuestionsFromSheet(week, includeCorrectAnswer) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(week);
-  if (!sheet) return [];
-
-  var data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return [];
-
-  var questions = [];
-  for (var r = 1; r < data.length; r++) {
-    var row = data[r];
-    var qId = Number(row[0]) || r;
-    var questionText = (row[1] || '').toString().trim();
-    if (!questionText) continue;
-
-    var isPrediction = (qId === 21 || questionText.toUpperCase().indexOf('DỰ ĐOÁN') !== -1);
-
-    if (isPrediction) {
-      questions.push({
-        id: qId,
-        type: 'prediction',
-        question: questionText,
-        predictionPrompt: 'Nhập số người dự đoán trả lời đúng tất cả 20 câu trắc nghiệm (Ví dụ: 125)',
-        explanation: (row[7] || row[6] || '').toString()
-      });
-      continue;
-    }
-
-    var qObj = {
-      id: qId,
-      type: 'choice',
-      question: questionText,
-      options: {
-        A: (row[2] || '').toString(),
-        B: (row[3] || '').toString(),
-        C: (row[4] || '').toString(),
-        D: (row[5] || '').toString()
-      }
-    };
-
-    if (includeCorrectAnswer) {
-      qObj.correctOption = (row[6] || 'A').toString().trim().toUpperCase();
-      qObj.explanation = (row[7] || '').toString();
-    }
-
-    questions.push(qObj);
-  }
-
-  return questions;
-}
-
-function getLeaderboardFromSheet(week) {
-  var rows = getAllSubmissionsFromSheet(week);
-
-  rows.sort(function(a, b) {
-    if (b.score !== a.score) return b.score - a.score;
-    return a.timeTakenSeconds - b.timeTakenSeconds;
-  });
-
-  var leaderboard = [];
-  for (var i = 0; i < Math.min(rows.length, CONFIG.MAX_LEADERBOARD_ENTRIES); i++) {
-    rows[i].rank = i + 1;
-    leaderboard.push(rows[i]);
-  }
-
-  return leaderboard;
-}
-
-function getAllSubmissionsFromSheet(week) {
+function ensureSingleResultSheet(cleanEmptyDefaults) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(CONFIG.SHEET_RESULTS);
-  if (!sheet) return [];
+
+  if (!sheet) {
+    var sheets = ss.getSheets();
+    if (sheets.length === 1 && sheets[0].getLastRow() === 0) {
+      sheet = sheets[0];
+      sheet.setName(CONFIG.SHEET_RESULTS);
+    } else {
+      sheet = ss.insertSheet(CONFIG.SHEET_RESULTS, 0);
+    }
+  }
+
+  try {
+    ss.setActiveSheet(sheet);
+    ss.moveActiveSheet(1);
+  } catch (e) {}
+
+  if (cleanEmptyDefaults) {
+    var allSheets = ss.getSheets();
+    for (var i = allSheets.length - 1; i >= 0; i--) {
+      var sh = allSheets[i];
+      var name = sh.getName();
+      if (name === CONFIG.SHEET_RESULTS) continue;
+      if ((name === 'Sheet1' || name === 'Trang tính1') && sh.getLastRow() === 0 && ss.getSheets().length > 1) {
+        try {
+          ss.deleteSheet(sh);
+        } catch (e) {}
+      }
+    }
+  }
+
+  return sheet;
+}
+
+function styleHeaderRow(sheet) {
+  var headerRange = sheet.getRange(1, 1, 1, CONFIG.HEADERS.length);
+  headerRange.setValues([CONFIG.HEADERS]);
+  headerRange.setBackground(CONFIG.HEADER_BG);
+  headerRange.setFontColor(CONFIG.HEADER_FG);
+  headerRange.setFontFamily('Arial');
+  headerRange.setFontSize(11);
+  headerRange.setFontWeight('bold');
+  headerRange.setHorizontalAlignment('center');
+  headerRange.setVerticalAlignment('middle');
+  headerRange.setWrap(true);
+  headerRange.setBorder(
+    true, true, true, true, true, true,
+    CONFIG.BORDER_COLOR, SpreadsheetApp.BorderStyle.SOLID
+  );
+  headerRange.setBorder(
+    null, null, true, null, null, null,
+    CONFIG.HEADER_BORDER, SpreadsheetApp.BorderStyle.SOLID_THICK
+  );
+
+  sheet.setRowHeight(1, 38);
+  sheet.setFrozenRows(1);
+
+  for (var c = 0; c < CONFIG.COL_WIDTHS.length; c++) {
+    try {
+      sheet.setColumnWidth(c + 1, CONFIG.COL_WIDTHS[c]);
+    } catch (e) {}
+  }
+
+  try {
+    sheet.setTabColor('#0B2545');
+  } catch (e) {}
+}
+
+function getScoreColors(correctCount, choiceTotal) {
+  var ratio = choiceTotal > 0 ? (correctCount / choiceTotal) : 0;
+  if (ratio >= 1) {
+    return { bg: '#DCFCE7', fg: '#166534' };
+  }
+  if (ratio >= 0.75) {
+    return { bg: '#DBEAFE', fg: '#1E40AF' };
+  }
+  if (ratio >= 0.5) {
+    return { bg: '#FEF3C7', fg: '#92400E' };
+  }
+  return { bg: '#FEE2E2', fg: '#991B1B' };
+}
+
+function styleSingleDataRow(sheet, rowIndex, correctCount, choiceTotal) {
+  var isOdd = rowIndex % 2 === 1;
+  var baseBg = isOdd ? CONFIG.ROW_ODD_BG : CONFIG.ROW_EVEN_BG;
+  var range = sheet.getRange(rowIndex, 1, 1, CONFIG.HEADERS.length);
+
+  range.setBackground(baseBg);
+  range.setFontFamily('Arial');
+  range.setFontSize(10);
+  range.setFontColor('#1E293B');
+  range.setVerticalAlignment('middle');
+  range.setBorder(
+    true, true, true, true, true, true,
+    CONFIG.BORDER_COLOR, SpreadsheetApp.BorderStyle.SOLID
+  );
+
+  sheet.getRange(rowIndex, 1)
+    .setBackground(CONFIG.TIME_COL_BG)
+    .setFontColor('#0F172A')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center')
+    .setWrap(true);
+
+  sheet.getRange(rowIndex, 2)
+    .setFontColor('#0B2545')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('left')
+    .setWrap(true);
+
+  sheet.getRange(rowIndex, 3)
+    .setFontColor('#334155')
+    .setHorizontalAlignment('left')
+    .setWrap(true);
+
+  var sc = getScoreColors(correctCount, choiceTotal);
+  sheet.getRange(rowIndex, 4)
+    .setBackground(sc.bg)
+    .setFontColor(sc.fg)
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
+
+  sheet.getRange(rowIndex, 5)
+    .setBackground(CONFIG.PRED_COL_BG)
+    .setFontColor('#92400E')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
+
+  sheet.getRange(rowIndex, 6)
+    .setFontColor('#0F172A')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
+
+  sheet.setRowHeight(rowIndex, 42);
+}
+
+function readAllSubmissionsFromSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(CONFIG.SHEET_RESULTS);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
 
   var data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return [];
+  var header = data[0].map(function(h) { return String(h || '').trim().toLowerCase(); });
 
-  var rows = [];
-  for (var r = 1; r < data.length; r++) {
-    var row = data[r];
-    var rowWeek = (row[1] || '').toString().trim();
-    if (week && rowWeek !== week) continue;
+  var isV5 = header.length >= 6 && header[0].indexOf('thời gian') !== -1 && header[3].indexOf('số câu đúng') !== -1;
+  var isV4 = header.length >= 10 && header[0] === 'stt';
+  var isV3 = header.length >= 8 && header[1].indexOf('tuần') !== -1;
 
-    var predVal = Number(row[9]) || 0;
-    rows.push({
-      submittedAt: row[0] ? row[0].toString() : '',
-      weekId: rowWeek,
-      fullName: (row[2] || '').toString(),
-      unit: (row[3] || '').toString(),
-      phoneOrId: (row[4] || '').toString(),
-      score: Number(row[5]) || 0,
-      correctCount: Number(row[6]) || 0,
-      totalQuestions: Number(row[7]) || 21,
-      timeTakenSeconds: Number(row[8]) || 0,
-      predictedCorrectAnswers: predVal,
-      predictedParticipants: predVal
+  var list = [];
+  for (var i = 1; i < data.length; i++) {
+    var row = data[i];
+    if (!row || row.join('').trim() === '') continue;
+
+    if (isV5) {
+      var name5 = String(row[1] || '').trim();
+      var unit5 = String(row[2] || '').trim();
+      if (!name5 || isBadRow(name5, unit5)) continue;
+
+      var parsedTs5 = parseNormalizedTimestamp(row[0]);
+      if (!parsedTs5) continue;
+
+      var frac = parseFraction(row[3]);
+      var sec5 = parseDurationToSeconds(row[5]);
+      var pred5 = normalizePrediction(row[4]);
+
+      list.push({
+        submittedAt: parsedTs5.dateStr + ' ' + parsedTs5.timeStr,
+        fullName: name5,
+        unit: unit5,
+        phoneOrId: '',
+        score: Math.round((frac.correct / Math.max(1, frac.total)) * 100),
+        correctCount: frac.correct,
+        choiceTotal: frac.total,
+        totalQuestions: frac.total + 1,
+        timeTakenSeconds: sec5,
+        predictedCorrectAnswers: pred5 !== '' ? Number(pred5) : undefined,
+        weekId: 'Tuan_1'
+      });
+    } else if (isV4) {
+      var name4 = String(row[2] || '').trim();
+      var unit4 = String(row[3] || '').trim();
+      if (!name4 || isBadRow(name4, unit4)) continue;
+
+      var parsedTs4 = parseNormalizedTimestamp(row[1]);
+      if (!parsedTs4) continue;
+
+      var correct4 = Number(row[6]) || 0;
+      var total4 = Number(row[7]) || 21;
+      var choice4 = total4 > 1 ? total4 - 1 : total4;
+      if (correct4 > choice4) choice4 = correct4;
+      var sec4 = Math.max(0, Number(row[8]) || 0);
+      var pred4 = normalizePrediction(row[9]);
+
+      list.push({
+        submittedAt: parsedTs4.dateStr + ' ' + parsedTs4.timeStr,
+        fullName: name4,
+        unit: unit4,
+        phoneOrId: String(row[4] || '').trim(),
+        score: Number(row[5]) || Math.round((correct4 / Math.max(1, choice4)) * 100),
+        correctCount: correct4,
+        choiceTotal: choice4,
+        totalQuestions: total4,
+        timeTakenSeconds: sec4,
+        predictedCorrectAnswers: pred4 !== '' ? Number(pred4) : undefined,
+        weekId: 'Tuan_1'
+      });
+    } else if (isV3) {
+      var name3 = String(row[2] || '').trim();
+      var unit3 = String(row[3] || '').trim();
+      if (!name3 || isBadRow(name3, unit3)) continue;
+
+      var parsedTs3 = parseNormalizedTimestamp(row[0]);
+      if (!parsedTs3) continue;
+
+      var correct3 = Number(row[6]) || 0;
+      var total3 = Number(row[7]) || 21;
+      var choice3 = total3 > 1 ? total3 - 1 : total3;
+      if (correct3 > choice3) choice3 = correct3;
+      var sec3 = Math.max(0, Number(row[8]) || 0);
+      var pred3 = normalizePrediction(row[9]);
+
+      list.push({
+        submittedAt: parsedTs3.dateStr + ' ' + parsedTs3.timeStr,
+        fullName: name3,
+        unit: unit3,
+        phoneOrId: String(row[4] || '').trim(),
+        score: Number(row[5]) || Math.round((correct3 / Math.max(1, choice3)) * 100),
+        correctCount: correct3,
+        choiceTotal: choice3,
+        totalQuestions: total3,
+        timeTakenSeconds: sec3,
+        predictedCorrectAnswers: pred3 !== '' ? Number(pred3) : undefined,
+        weekId: 'Tuan_1'
+      });
+    }
+  }
+
+  return list;
+}
+
+function isBadRow(fullName, unit) {
+  var n = fullName.trim().toLowerCase();
+  var u = unit.trim().toLowerCase();
+  if (!n || n === 'ẩn danh' || n === 'an danh') return true;
+  if (u === 'chưa xác định' || u === 'chua xac dinh') return true;
+  if (n.indexOf('#num') !== -1 || n.indexOf('#ref') !== -1 || n.indexOf('#value') !== -1) return true;
+  return false;
+}
+
+function syncAllResultsToSingleSheet(incomingRows) {
+  var sheet = ensureSingleResultSheet(true);
+  var existing = readAllSubmissionsFromSheet();
+
+  var merged = [];
+  var seen = {};
+
+  function addUnique(item) {
+    var fullName = String(item.fullName || '').trim();
+    var unit = String(item.unit || '').trim();
+    if (isBadRow(fullName, unit)) return;
+
+    var ts = parseNormalizedTimestamp(item.submittedAt) || formatDateTimeParts(new Date());
+    var correctCount = Math.max(0, Number(item.correctCount) || 0);
+    var totalQ = Number(item.totalQuestions) || 21;
+    var choiceTotal = Number(item.choiceTotal) || (totalQ > 1 ? totalQ - 1 : totalQ);
+    if (choiceTotal < 1) choiceTotal = 20;
+    if (correctCount > choiceTotal) choiceTotal = correctCount;
+
+    var timeTaken = Math.max(0, Number(item.timeTakenSeconds) || 0);
+    var pred = normalizePrediction(item.predictedCorrectAnswers);
+
+    var key = fullName.toLowerCase() + '|' + unit.toLowerCase() + '|' + ts.dateStr + ' ' + ts.timeStr + '|' + correctCount + '|' + timeTaken;
+    if (seen[key]) return;
+    seen[key] = true;
+
+    merged.push({
+      ts: ts,
+      fullName: fullName,
+      unit: unit,
+      correctCount: correctCount,
+      choiceTotal: choiceTotal,
+      pred: pred,
+      timeTakenSeconds: timeTaken
     });
   }
 
-  return rows;
-}
-
-function calculateRank(resultSheet, week, score, timeTakenSeconds) {
-  try {
-    var data = resultSheet.getDataRange().getValues();
-    var higherCount = 0;
-    for (var r = 1; r < data.length; r++) {
-      var row = data[r];
-      if (row[1] !== week) continue;
-      var otherScore = Number(row[5]) || 0;
-      var otherTime = Number(row[8]) || 0;
-      if (otherScore > score || (otherScore === score && otherTime < timeTakenSeconds)) {
-        higherCount++;
-      }
-    }
-    return higherCount + 1;
-  } catch (e) {
-    return 1;
+  for (var i = 0; i < existing.length; i++) {
+    addUnique(existing[i]);
   }
-}
-
-function initializeContestSheets() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sampleHeaders = ['ID', 'CauHoi', 'DapAnA', 'DapAnB', 'DapAnC', 'DapAnD', 'DapAnDung', 'GiaiThich'];
-
-  var sampleQuestions = [
-    [1, 'Lữ đoàn 162 (Vùng 4 Hải quân) được thành lập vào ngày tháng năm nào?', 'Ngày 09 tháng 01 năm 2002', 'Ngày 22 tháng 12 năm 2000', 'Ngày 07 tháng 5 năm 2005', 'Ngày 19 tháng 5 năm 2003', 'A', 'Ngày 09/01/2002 là ngày truyền thống vẻ vang của Lữ đoàn 162 - Lữ đoàn Thép'],
-    [2, 'Lữ đoàn 162 được cán bộ, chiến sĩ và nhân dân tin yêu gọi bằng danh xưng nào?', 'Lữ đoàn Thép của Quân chủng Hải quân', 'Đoàn tàu Không số thời kỳ mới', 'Cú đấm thép phòng không', 'Bức tường thép biên cương', 'A', 'Lữ đoàn 162 được mệnh danh là Lữ đoàn Thép - đơn vị tàu chiến đấu mặt nước hiện đại nhất'],
-    [3, 'Cặp tàu hộ vệ tên lửa Gepard 3.9 đầu tiên gia nhập biên chế Lữ đoàn 162 mang số hiệu nào?', 'Tàu 011 Đinh Tiên Hoàng và Tàu 012 Lý Thái Tổ', 'Tàu 015 Trần Hưng Đạo và Tàu 016 Quang Trung', 'Tàu 375 và Tàu 376', 'Tàu 186 và Tàu 187', 'A', 'Cặp tàu Gepard 3.9 đầu tiên gia nhập biên chế năm 2011 mang số hiệu 011 và 012'],
-    [4, 'Truyền thống vẻ vang của Lữ đoàn 162 được đúc kết trong 16 chữ vàng nào?', 'Sẵn sàng chiến đấu, kiên quyết tiến công, làm chủ vùng biển, quyết chiến quyết thắng', 'Đoàn kết, kỷ luật, bí mật, bất ngờ', 'Thần tốc, táo bạo, quyết thắng giặc thù', 'Vượt mọi khó khăn, bám biển kiên cường', 'A', 'Truyền thống vẻ vang 16 chữ vàng của Lữ đoàn 162'],
-    [5, 'Căn cứ đóng quân chính của Lữ đoàn 162 (Vùng 4 Hải quân) đặt tại đâu?', 'Căn cứ Quân sự Cam Ranh, tỉnh Khánh Hòa', 'Bán đảo Sơn Trà, TP Đà Nẵng', 'Căn cứ Vũng Tàu', 'Căn cứ Phú Quốc', 'A', 'Lữ đoàn 162 đóng quân tại Căn cứ Quân sự Cam Ranh, tỉnh Khánh Hòa'],
-    [21, 'CÂU DỰ ĐOÁN (CÂU PHỤ PHÂN ĐỊNH GIẢI THƯỞNG): Theo đồng chí, có bao nhiêu người trả lời đúng tất cả 20 câu hỏi trắc nghiệm trong tuần này?', '', '', '', '', '', 'Câu dự đoán số người trả lời đúng tất cả 20 câu trắc nghiệm dùng để phân định giải thưởng khi đồng điểm và đồng thời gian.']
-  ];
-
-  for (var w = 0; w < CONFIG.SHEET_WEEKS.length; w++) {
-    var weekName = CONFIG.SHEET_WEEKS[w];
-    var sheet = ss.getSheetByName(weekName);
-    if (!sheet) sheet = ss.insertSheet(weekName);
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow(sampleHeaders);
-      for (var q = 0; q < sampleQuestions.length; q++) {
-        sheet.appendRow(sampleQuestions[q]);
-      }
-      sheet.getRange(1, 1, 1, sampleHeaders.length).setFontWeight('bold').setBackground('#0B2545').setFontColor('#FFFFFF');
-    }
+  for (var j = 0; j < incomingRows.length; j++) {
+    addUnique(incomingRows[j]);
   }
 
-  ensureResultSheet(ss);
-  rebuildSummarySheetsFromKetQua(ss);
+  merged.sort(function(a, b) {
+    var ratioA = a.correctCount / Math.max(1, a.choiceTotal);
+    var ratioB = b.correctCount / Math.max(1, b.choiceTotal);
+    if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+    if (ratioB !== ratioA) return ratioB - ratioA;
+    return a.timeTakenSeconds - b.timeTakenSeconds;
+  });
 
-  return 'Đã thiết lập đầy đủ 4 sheet tuần, sheet KetQua và 5 bảng kết quả KQ_Tuan_1..4, KQ_TongHop!';
+  sheet.clear();
+  styleHeaderRow(sheet);
+
+  if (merged.length > 0) {
+    var values = [];
+    var bgs = [];
+    var fgs = [];
+    var weights = [];
+    var aligns = [];
+    var wraps = [];
+
+    for (var k = 0; k < merged.length; k++) {
+      var r = merged[k];
+      var rowNum = k + 2;
+      var baseBg = rowNum % 2 === 1 ? CONFIG.ROW_ODD_BG : CONFIG.ROW_EVEN_BG;
+      var sc = getScoreColors(r.correctCount, r.choiceTotal);
+
+      values.push([
+        r.ts.timeStr + '\\n' + r.ts.dateStr,
+        r.fullName,
+        r.unit,
+        r.correctCount + '/' + r.choiceTotal,
+        r.pred,
+        formatDuration(r.timeTakenSeconds)
+      ]);
+
+      bgs.push([
+        CONFIG.TIME_COL_BG,
+        baseBg,
+        baseBg,
+        sc.bg,
+        CONFIG.PRED_COL_BG,
+        baseBg
+      ]);
+
+      fgs.push([
+        '#0F172A',
+        '#0B2545',
+        '#334155',
+        sc.fg,
+        '#92400E',
+        '#0F172A'
+      ]);
+
+      weights.push([
+        'bold',
+        'bold',
+        'normal',
+        'bold',
+        'bold',
+        'bold'
+      ]);
+
+      aligns.push([
+        'center',
+        'left',
+        'left',
+        'center',
+        'center',
+        'center'
+      ]);
+
+      wraps.push([
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ]);
+    }
+
+    var dataRange = sheet.getRange(2, 1, values.length, CONFIG.HEADERS.length);
+    sheet.getRange(2, 1, values.length, 1).setNumberFormat('@');
+    sheet.getRange(2, 4, values.length, 1).setNumberFormat('@');
+    sheet.getRange(2, 6, values.length, 1).setNumberFormat('@');
+
+    dataRange.setValues(values);
+    dataRange.setBackgrounds(bgs);
+    dataRange.setFontColors(fgs);
+    dataRange.setFontWeights(weights);
+    dataRange.setHorizontalAlignments(aligns);
+    dataRange.setVerticalAlignment('middle');
+    dataRange.setWraps(wraps);
+    dataRange.setFontFamily('Arial');
+    dataRange.setFontSize(10);
+    dataRange.setBorder(
+      true, true, true, true, true, true,
+      CONFIG.BORDER_COLOR, SpreadsheetApp.BorderStyle.SOLID
+    );
+
+    sheet.setRowHeights(2, values.length, 42);
+  }
+
+  return merged.length;
+}
+
+function normalizePrediction(val) {
+  if (val === '' || val === null || val === undefined) return '';
+  var s = String(val).trim();
+  if (!s || s.indexOf('#') === 0) return '';
+  var cleaned = s.replace(/[^\\d]/g, '');
+  if (!cleaned) return '';
+  var n = parseInt(cleaned, 10);
+  if (isNaN(n)) return '';
+  return n;
+}
+
+function parseFraction(val) {
+  var s = String(val || '').trim();
+  if (s.indexOf('/') !== -1) {
+    var parts = s.split('/');
+    var c = Math.max(0, parseInt(parts[0], 10) || 0);
+    var t = Math.max(1, parseInt(parts[1], 10) || 20);
+    return { correct: c, total: Math.max(c, t) };
+  }
+  var num = Math.max(0, Number(s) || 0);
+  return { correct: num, total: Math.max(20, num) };
+}
+
+function formatDuration(sec) {
+  var total = Math.max(0, Math.round(Number(sec) || 0));
+  var m = Math.floor(total / 60);
+  var s = total % 60;
+  var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+  return pad(m) + ':' + pad(s);
+}
+
+function parseDurationToSeconds(val) {
+  if (typeof val === 'number' && !isNaN(val)) return Math.max(0, Math.round(val));
+  var s = String(val || '').trim();
+  if (!s) return 0;
+  if (s.indexOf(':') !== -1) {
+    var p = s.split(':');
+    if (p.length >= 2) {
+      var m = parseInt(p[0], 10) || 0;
+      var sec = parseInt(p[1], 10) || 0;
+      return Math.max(0, m * 60 + sec);
+    }
+  }
+  var digits = parseInt(s.replace(/[^\\d]/g, ''), 10);
+  return isNaN(digits) ? 0 : digits;
+}
+
+function formatDateTimeParts(d) {
+  var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+  return {
+    timeStr: pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()),
+    dateStr: pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear()
+  };
+}
+
+function parseNormalizedTimestamp(val) {
+  if (!val) return null;
+
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    if (val.getFullYear() < 2020) return null;
+    return formatDateTimeParts(val);
+  }
+
+  var s = String(val).trim();
+  if (!s) return null;
+  if (s.indexOf('1900-') === 0 || s.indexOf('1899-') === 0) return null;
+
+  var pad = function(n) { return (n < 10 ? '0' : '') + n; };
+
+  var mTimeFirst = s.match(/(\\d{1,2}:\\d{2}(?::\\d{2})?)[\\s\\n]+(\\d{1,2}\\/\\d{1,2}\\/\\d{4})/);
+  if (mTimeFirst) {
+    var tf = mTimeFirst[1].split(':');
+    var df = mTimeFirst[2].split('/');
+    var yr1 = parseInt(df[2], 10);
+    if (yr1 < 2020) return null;
+    return {
+      timeStr: pad(parseInt(tf[0], 10)) + ':' + pad(parseInt(tf[1], 10)) + ':' + pad(parseInt(tf[2] || '0', 10)),
+      dateStr: pad(parseInt(df[0], 10)) + '/' + pad(parseInt(df[1], 10)) + '/' + yr1
+    };
+  }
+
+  var mDateFirst = s.match(/(\\d{1,2}\\/\\d{1,2}\\/\\d{4})[\\s\\n]+(\\d{1,2}:\\d{2}(?::\\d{2})?)/);
+  if (mDateFirst) {
+    var d1 = mDateFirst[1].split('/');
+    var t1 = mDateFirst[2].split(':');
+    var yr2 = parseInt(d1[2], 10);
+    if (yr2 < 2020) return null;
+    return {
+      timeStr: pad(parseInt(t1[0], 10)) + ':' + pad(parseInt(t1[1], 10)) + ':' + pad(parseInt(t1[2] || '0', 10)),
+      dateStr: pad(parseInt(d1[0], 10)) + '/' + pad(parseInt(d1[1], 10)) + '/' + yr2
+    };
+  }
+
+  var mIso = s.match(/(\\d{4})-(\\d{1,2})-(\\d{1,2})[\\sT]+(\\d{1,2}:\\d{2}(?::\\d{2})?)/);
+  if (mIso) {
+    var yr3 = parseInt(mIso[1], 10);
+    if (yr3 < 2020) return null;
+    var t3 = mIso[4].split(':');
+    return {
+      timeStr: pad(parseInt(t3[0], 10)) + ':' + pad(parseInt(t3[1], 10)) + ':' + pad(parseInt(t3[2] || '0', 10)),
+      dateStr: pad(parseInt(mIso[3], 10)) + '/' + pad(parseInt(mIso[2], 10)) + '/' + yr3
+    };
+  }
+
+  return null;
 }
 
 function createJsonResponse(data) {
-  var output = ContentService.createTextOutput(JSON.stringify(data));
-  output.setMimeType(ContentService.MimeType.JSON);
-  return output;
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 `;

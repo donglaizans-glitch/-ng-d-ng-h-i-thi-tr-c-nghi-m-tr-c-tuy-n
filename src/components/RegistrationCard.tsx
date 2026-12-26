@@ -71,75 +71,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   const isWaitingNewQuestions = choiceCount === 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-6xl mx-auto">
-      {/* Left Column: Contest Rules & Information */}
-      <div className="lg:col-span-7 bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
-        <div>
-          <div className="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-amber-400" />
-              <h2 className="font-bold text-sm md:text-base uppercase tracking-wider text-amber-100">
-                THÔNG TIN VÀ THỂ LỆ TUẦN {week.weekNumber}
-              </h2>
-            </div>
-            <span className="text-xs bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded border border-amber-400/40">
-              {week.startDate} - {week.endDate}
-            </span>
-          </div>
-
-          <div className="p-5 space-y-4">
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-              <h3 className="font-bold text-slate-800 text-sm md:text-base mb-1">
-                {week.title}
-              </h3>
-              <p className="text-xs md:text-sm text-slate-600 leading-relaxed">
-                {week.theme}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
-                <Clock className="w-5 h-5 text-blue-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Thời gian thi</div>
-                <div className="text-base font-bold text-blue-900">{week.timeLimitMinutes} Phút</div>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg">
-                <FileText className="w-5 h-5 text-amber-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Số lượng câu</div>
-                <div className="text-base font-bold text-amber-900">{week.totalQuestions} Câu hỏi</div>
-              </div>
-
-              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-lg">
-                <ShieldCheck className="w-5 h-5 text-emerald-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Hình thức</div>
-                <div className="text-base font-bold text-emerald-900">{choiceCount} câu TN + 1 dự đoán</div>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs md:text-sm text-slate-700 pt-2 border-t border-slate-100">
-              <h4 className="font-bold text-[#0B2545] uppercase tracking-wider text-xs">
-                Quy định & Lưu ý khi làm bài:
-              </h4>
-              <ul className="space-y-1.5 list-disc pl-5 text-slate-600 leading-relaxed">
-                <li>Bộ đề gồm tối đa <strong>21 câu hỏi</strong> (20 câu trắc nghiệm + 1 câu dự đoán); tuần này hiện có <strong>{week.totalQuestions} câu hỏi</strong> ({choiceCount} câu trắc nghiệm và <strong>01 câu dự đoán số người trả lời đúng tất cả câu trắc nghiệm</strong> ở cuối bài).</li>
-                <li>Câu {week.totalQuestions} (dự đoán số người trả lời đúng tất cả {choiceCount} câu trắc nghiệm) là câu hỏi phụ quan trọng để <strong>phân định thứ hạng giải thưởng</strong> khi có nhiều bài thi đạt cùng điểm số và thời gian.</li>
-                <li>Thí sinh có thể chuyển đổi qua lại giữa các câu hỏi bất kỳ lúc nào qua <strong>Bản đồ câu hỏi ({week.totalQuestions} câu)</strong>.</li>
-                <li>Tính năng <strong>Đánh dấu xem lại</strong> giúp thí sinh rà soát lại các câu chưa chắc chắn.</li>
-                <li>Hệ thống <strong>tự động lưu trạng thái</strong> vào thiết bị; bài làm và dữ liệu dự đoán được tổng hợp an toàn về Google Sheets cho Ban Quản trị.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500 flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-slate-400 shrink-0" />
-          <span>Mọi thắc mắc về kỹ thuật xin liên hệ Ban Chỉ đạo Hội thi - Lữ đoàn 162 (Vùng 4 Hải quân).</span>
-        </div>
-      </div>
-
-      {/* Right Column: Candidate Registration Form */}
-      <div className="lg:col-span-5 bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
+    <div className="flex flex-col gap-6 max-w-4xl mx-auto">
+      {/* Top Card: Candidate Registration Form */}
+      <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
         <div>
           <div className="bg-[#133E87] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -148,7 +82,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 ĐĂNG KÝ THÔNG TIN DỰ THI
               </h2>
             </div>
-            <span className="text-[11px] text-slate-300">Bước 1 / 2</span>
           </div>
 
           <div className="p-5">
@@ -196,9 +129,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       autoFocus
                     />
                   </div>
-                  <span className="text-[11px] text-slate-400 mt-0.5 block">
-                    Ghi rõ cấp bậc, họ tên có dấu (Ví dụ: Thượng úy Trần Minh Tuấn).
-                  </span>
                 </div>
 
                 {/* Đơn vị */}
@@ -247,9 +177,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
                     />
                   </div>
-                  <span className="text-[11px] text-slate-400 mt-0.5 block">
-                    Dùng để đối chiếu và vinh danh trao giải thưởng khi đạt thứ hạng cao.
-                  </span>
                 </div>
 
                 {/* Điều khoản */}
@@ -271,7 +198,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <div className="pt-2 space-y-2.5">
                   {isWaitingNewQuestions && (
                     <div className="bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded-lg p-3">
-                      Tuần thi này đang chờ Ban Quản trị cập nhật bộ câu hỏi trắc nghiệm mới của tháng. Vui lòng quay lại sau khi có câu hỏi mới!
+                      Chưa có bộ câu hỏi trắc nghiệm. Vui lòng quay lại sau.
                     </div>
                   )}
 
@@ -294,9 +221,66 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             )}
           </div>
         </div>
+      </div>
 
-        <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 text-[11px] text-slate-500 text-center">
-          Dữ liệu kết quả được mã hóa và đồng bộ tự động lên hệ thống Google Sheets.
+      {/* Bottom Card: Contest Rules & Information */}
+      <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
+        <div>
+          <div className="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-amber-400" />
+            <h2 className="font-bold text-sm md:text-base uppercase tracking-wider text-amber-100">
+              THÔNG TIN VÀ THỂ LỆ BÀI THI
+            </h2>
+          </div>
+
+          <div className="p-5 space-y-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
+              <h3 className="font-bold text-slate-800 text-sm md:text-base mb-1">
+                {week.title}
+              </h3>
+              <p className="text-xs md:text-sm text-slate-600 leading-relaxed">
+                {week.theme}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
+                <Clock className="w-5 h-5 text-blue-700 mx-auto mb-1" />
+                <div className="text-[11px] text-slate-500 font-medium">Thời gian thi</div>
+                <div className="text-base font-bold text-blue-900">{week.timeLimitMinutes} Phút</div>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg">
+                <FileText className="w-5 h-5 text-amber-700 mx-auto mb-1" />
+                <div className="text-[11px] text-slate-500 font-medium">Số lượng câu</div>
+                <div className="text-base font-bold text-amber-900">{week.totalQuestions} Câu hỏi</div>
+              </div>
+
+              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-lg">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 mx-auto mb-1" />
+                <div className="text-[11px] text-slate-500 font-medium">Hình thức</div>
+                <div className="text-base font-bold text-emerald-900">{choiceCount} câu TN + 1 dự đoán</div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs md:text-sm text-slate-700 pt-2 border-t border-slate-100">
+              <h4 className="font-bold text-[#0B2545] uppercase tracking-wider text-xs">
+                Quy định & Lưu ý khi làm bài:
+              </h4>
+              <ul className="space-y-1.5 list-disc pl-5 text-slate-600 leading-relaxed">
+                <li>Cuộc thi gồm <strong>1 bài thi duy nhất</strong> ({choiceCount} câu trắc nghiệm và <strong>01 câu dự đoán số người trả lời đúng tất cả câu trắc nghiệm</strong> ở cuối bài).</li>
+                <li>Thí sinh <strong>được phép thi lại nhiều lần</strong> để rèn luyện và nâng cao kết quả; mỗi lượt nộp bài đều được ghi nhận đầy đủ trên hệ thống.</li>
+                <li>Câu {week.totalQuestions} (dự đoán) là câu hỏi phụ dùng để <strong>phân định thứ hạng giải thưởng</strong> khi có nhiều bài thi đạt cùng điểm số và thời gian.</li>
+                <li>Thí sinh có thể chuyển đổi qua lại giữa các câu hỏi qua <strong>Bản đồ câu hỏi ({week.totalQuestions} câu)</strong> và <strong>Đánh dấu xem lại</strong> các câu chưa chắc chắn.</li>
+                <li>Kết quả mỗi lượt thi được <strong>tự động gửi về trang Google Sheet (KetQua)</strong> của Ban Tổ chức.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500 flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 text-slate-400 shrink-0" />
+          <span>Mọi thắc mắc về kỹ thuật xin liên hệ Ban Chỉ đạo Hội thi - Lữ đoàn 162 (Vùng 4 Hải quân).</span>
         </div>
       </div>
     </div>

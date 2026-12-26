@@ -6,7 +6,6 @@
 import React, { useState, useEffect } from 'react';
 import { Lock } from 'lucide-react';
 import { Header } from './components/Header';
-import { WeekTabs } from './components/WeekTabs';
 import { RegistrationCard } from './components/RegistrationCard';
 import { QuizExam } from './components/QuizExam';
 import { ResultView } from './components/ResultView';
@@ -24,25 +23,21 @@ import {
   AnswerRecord, 
   SubmissionResult 
 } from './types';
-import { 
-  fetchQuestions, 
-  submitQuizAnswers, 
+import {
+  fetchQuestions,
+  submitQuizAnswers,
   getGasWebAppUrl,
   getQuestionsForWeekSync,
-  getActiveContestMonth,
   isAdminAuthenticated,
   setAdminAuthenticated
 } from './services/gasApi';
-import { buildMonthlyWeeks, getDefaultSelectedWeekId } from './utils/adminLogic';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<'exam' | 'history' | 'admin'>('exam');
   const [adminSubView, setAdminSubView] = useState<'dashboard' | 'sheets'>('dashboard');
   const [adminLoggedIn, setAdminLoggedIn] = useState<boolean>(() => isAdminAuthenticated());
   const [questionsVersion, setQuestionsVersion] = useState<number>(0);
-  const [selectedWeekId, setSelectedWeekId] = useState<WeekId>(() =>
-    getDefaultSelectedWeekId(buildMonthlyWeeks(WEEKS_DATA, getActiveContestMonth()))
-  );
+  const [selectedWeekId, setSelectedWeekId] = useState<WeekId>('Tuan_1');
   const [examStatus, setExamStatus] = useState<'ready' | 'taking' | 'result'>('ready');
   
   const [currentCandidate, setCurrentCandidate] = useState<Candidate | null>(null);
@@ -84,16 +79,21 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const weeksWithCounts: WeekInfo[] = React.useMemo(() => {
-    const counts: Partial<Record<WeekId, number>> = {};
-    WEEKS_DATA.forEach((w) => {
-      counts[w.id] = getQuestionsForWeekSync(w.id).length;
-    });
-    return buildMonthlyWeeks(WEEKS_DATA, getActiveContestMonth(), counts);
+  const currentWeek: WeekInfo = React.useMemo(() => {
+    const base = WEEKS_DATA[0];
+    const totalQuestions = getQuestionsForWeekSync('Tuan_1').length;
+    return {
+      ...base,
+      id: 'Tuan_1',
+      title: 'Cuộc thi tìm hiểu truyền thống Lữ đoàn 162',
+      theme: '1 bài thi trắc nghiệm duy nhất — thí sinh được phép thi lại nhiều lần, mọi lượt nộp bài đều được ghi nhận tự động vào Google Sheet.',
+      status: 'open',
+      totalQuestions,
+      timeLimitMinutes: CONTEST_CONFIG.defaultTimeLimitMinutes || 20,
+      bannerSubtitle: 'Đang mở cổng dự thi',
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questionsVersion]);
-
-  const currentWeek = weeksWithCounts.find(w => w.id === selectedWeekId) || weeksWithCounts[0];
 
   const handleOpenAdmin = () => {
     setAdminAuthenticated(false);
@@ -170,20 +170,7 @@ export default function App() {
     }
   };
 
-  // Thi lại
   const handleRetake = () => {
-    setExamStatus('ready');
-    setCurrentResult(null);
-  };
-
-  // Chuyển tuần
-  const handleSelectWeek = (weekId: WeekId) => {
-    if (examStatus === 'taking') {
-      if (!window.confirm('Đồng chí đang trong quá trình làm bài thi. Chuyển tuần khác sẽ hủy bài thi hiện tại. Đồng chí có chắc chắn?')) {
-        return;
-      }
-    }
-    setSelectedWeekId(weekId);
     setExamStatus('ready');
     setCurrentResult(null);
   };
@@ -208,95 +195,87 @@ export default function App() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 pb-16">
-        {currentTab === 'exam' && (
-          <div className="space-y-6">
-            {/* Week navigation (only when not actively in exam) */}
-            {examStatus !== 'taking' && (
-              <WeekTabs
-                weeks={weeksWithCounts}
-                selectedWeekId={selectedWeekId}
-                onSelectWeek={handleSelectWeek}
-                disabled={false}
-              />
-            )}
+      <main className="flex-1 w-full bg-[#CBE0F5]">
+        <div className="max-w-7xl w-full mx-auto p-4 md:p-6 pb-16">
+          {currentTab === 'exam' && (
+            <div className="space-y-6">
+              {/* Sub-view: Ready / Register */}
+              {examStatus === 'ready' && (
+                <RegistrationCard
+                  week={currentWeek}
+                  onStartExam={handleStartExam}
+                  isLoadingQuestions={isLoadingQuestions}
+                />
+              )}
 
-            {/* Sub-view: Ready / Register */}
-            {examStatus === 'ready' && (
-              <RegistrationCard
-                week={currentWeek}
-                onStartExam={handleStartExam}
-                isLoadingQuestions={isLoadingQuestions}
-              />
-            )}
+              {/* Sub-view: Taking exam */}
+              {examStatus === 'taking' && currentCandidate && (
+                <QuizExam
+                  week={currentWeek}
+                  questions={currentQuestions}
+                  candidate={currentCandidate}
+                  onSubmit={handleSubmitExam}
+                  isSubmitting={isSubmitting}
+                />
+              )}
 
-            {/* Sub-view: Taking exam */}
-            {examStatus === 'taking' && currentCandidate && (
-              <QuizExam
-                week={currentWeek}
-                questions={currentQuestions}
-                candidate={currentCandidate}
-                onSubmit={handleSubmitExam}
-                isSubmitting={isSubmitting}
-              />
-            )}
+              {/* Sub-view: Result & Certificate */}
+              {examStatus === 'result' && currentResult && (
+                <ResultView
+                  result={currentResult}
+                  onRetake={handleRetake}
+                  onViewHistory={() => setCurrentTab('history')}
+                  onSwitchWeek={() => {
+                    setExamStatus('ready');
+                    setCurrentResult(null);
+                  }}
+                />
+              )}
+            </div>
+          )}
 
-            {/* Sub-view: Result & Certificate */}
-            {examStatus === 'result' && currentResult && (
-              <ResultView
-                result={currentResult}
-                onRetake={handleRetake}
-                onViewHistory={() => setCurrentTab('history')}
-                onSwitchWeek={() => {
-                  setExamStatus('ready');
-                  setCurrentResult(null);
-                }}
-              />
-            )}
-          </div>
-        )}
+          {currentTab === 'history' && (
+            <ExamHistory
+              onSelectResult={(res) => {
+                setCurrentResult(res);
+                setSelectedWeekId(res.weekId);
+                setExamStatus('result');
+                setCurrentTab('exam');
+              }}
+              onGoToContest={() => {
+                setCurrentTab('exam');
+                setExamStatus('ready');
+              }}
+            />
+          )}
 
-        {currentTab === 'history' && (
-          <ExamHistory
-            onSelectResult={(res) => {
-              setCurrentResult(res);
-              setSelectedWeekId(res.weekId);
-              setExamStatus('result');
-              setCurrentTab('exam');
-            }}
-            onGoToContest={() => {
-              setCurrentTab('exam');
-              setExamStatus('ready');
-            }}
-          />
-        )}
-
-        {currentTab === 'admin' && (
-          adminLoggedIn ? (
-            adminSubView === 'sheets' ? (
-              <GoogleSheetsWebPage
-                onBackToAdmin={handleBackToAdminDashboard}
-                onOpenGasModal={() => setIsGasModalOpen(true)}
-              />
+          {currentTab === 'admin' && (
+            adminLoggedIn ? (
+              adminSubView === 'sheets' ? (
+                <GoogleSheetsWebPage
+                  onBackToAdmin={handleBackToAdminDashboard}
+                  onOpenGasModal={() => setIsGasModalOpen(true)}
+                />
+              ) : (
+                <AdminDashboard
+                  onLogout={() => {
+                    setAdminLoggedIn(false);
+                    setAdminSubView('dashboard');
+                  }}
+                  onBackToExam={handleExitAdmin}
+                  onOpenGasModal={() => setIsGasModalOpen(true)}
+                  onOpenGoogleSheetsPage={handleOpenGoogleSheetsPage}
+                  onQuestionsChanged={() => setQuestionsVersion((v) => v + 1)}
+                />
+              )
             ) : (
-              <AdminDashboard
-                onLogout={() => {
-                  setAdminLoggedIn(false);
-                  setAdminSubView('dashboard');
-                }}
+              <AdminLogin
+                onLoginSuccess={() => setAdminLoggedIn(true)}
                 onBackToExam={handleExitAdmin}
-                onOpenGasModal={() => setIsGasModalOpen(true)}
-                onOpenGoogleSheetsPage={handleOpenGoogleSheetsPage}
-                onQuestionsChanged={() => setQuestionsVersion((v) => v + 1)}
               />
             )
-          ) : (
-            <AdminLogin
-              onLoginSuccess={() => setAdminLoggedIn(true)}
-              onBackToExam={handleExitAdmin}
-            />
-          )
-        )}
+          )}
+        </div>
       </main>
 
       {/* Google Apps Script Integration Modal */}
@@ -309,42 +288,27 @@ export default function App() {
       />
 
       {/* Official Institutional Footer */}
-      <footer className="bg-[#0B2545] text-slate-300 border-t-4 border-[#D4AF37] py-6 px-4 text-xs mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
-          <div className="space-y-1">
-            <div className="font-bold text-amber-300 uppercase tracking-wider text-sm">
-              {CONTEST_CONFIG.title}
-            </div>
-            <p className="text-amber-200/90 font-medium">
-              Cơ quan chỉ đạo: Bộ Tư lệnh Vùng 4 Hải quân • Đơn vị tổ chức: Lữ đoàn 162 ("Lữ đoàn Thép")
-            </p>
-            <p className="text-slate-400 text-[11px]">
-              Khẩu hiệu: <strong className="text-amber-300">"{CONTEST_CONFIG.traditionMotto}"</strong>
-            </p>
-            <p className="text-slate-500 text-[11px]">
-              Dữ liệu bài thi được đồng bộ tự động và bảo mật về hệ thống lưu trữ của Ban Quản trị.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <span className="text-slate-400 font-mono">Bản quyền © 2026 Lữ đoàn 162 - Vùng 4 Hải quân</span>
-            <button
-              type="button"
-              onClick={() => {
-                if (examStatus === 'taking') {
-                  if (!window.confirm('Đồng chí đang làm bài thi. Rời trang sẽ làm gián đoạn thời gian làm bài!')) {
-                    return;
-                  }
+      <footer className="bg-[#0B2545] text-slate-300 border-t-4 border-[#D4AF37] py-4 px-4 text-xs mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-slate-300 font-medium">
+            © 2026 Lữ đoàn 162 - Vùng 4 Hải quân
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (examStatus === 'taking') {
+                if (!window.confirm('Đồng chí đang làm bài thi. Rời trang sẽ làm gián đoạn thời gian làm bài!')) {
+                  return;
                 }
-                handleOpenAdmin();
-              }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium text-slate-400 hover:text-amber-300 bg-white/5 hover:bg-white/10 border border-slate-700/80 hover:border-amber-400/50 transition-colors cursor-pointer"
-              title="Trang Quản trị"
-            >
-              <Lock className="w-3 h-3" />
-              <span>Quản trị</span>
-            </button>
-          </div>
+              }
+              handleOpenAdmin();
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium text-slate-300 hover:text-amber-300 bg-white/5 hover:bg-white/10 border border-slate-700/80 hover:border-amber-400/50 transition-colors cursor-pointer"
+            title="Trang Quản trị"
+          >
+            <Lock className="w-3 h-3" />
+            <span>Quản trị</span>
+          </button>
         </div>
       </footer>
     </div>

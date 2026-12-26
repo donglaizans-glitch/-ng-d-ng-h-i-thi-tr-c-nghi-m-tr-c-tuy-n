@@ -57,11 +57,8 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
           </div>
           <div>
             <h2 className="text-xl md:text-2xl font-black uppercase text-amber-300 tracking-wide font-['Playfair_Display',serif]">
-              LỊCH SỬ BÀI THI CỦA ĐỒNG CHÍ
+              LỊCH SỬ BÀI THI
             </h2>
-            <p className="text-xs md:text-sm text-slate-200 mt-0.5">
-              Danh sách các lượt dự thi đã hoàn thành trên thiết bị này
-            </p>
           </div>
         </div>
 
@@ -80,12 +77,7 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
       {history.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center space-y-4">
           <Award className="w-16 h-16 text-slate-300 mx-auto" />
-          <div>
-            <h3 className="font-bold text-base text-slate-800">Chưa có bài thi nào được ghi nhận</h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              Đồng chí chưa hoàn thành bài thi nào trên trình duyệt này. Hãy bắt đầu tham gia một tuần thi để kiểm tra kiến thức!
-            </p>
-          </div>
+          <h3 className="font-bold text-base text-slate-800">Chưa có bài thi nào</h3>
           <button
             onClick={onGoToContest}
             className="px-5 py-2.5 rounded-xl font-bold text-xs uppercase bg-[#0B2545] hover:bg-[#133E87] text-amber-300 transition-all cursor-pointer shadow"
@@ -105,17 +97,13 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <span className="font-black text-xs px-2.5 py-0.5 rounded uppercase bg-[#0B2545] text-amber-300">
-                      {item.weekId.replace('_', ' ')}
+                      Lần thi #{history.length - idx}
                     </span>
                     <span className="text-xs text-slate-400 flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       {item.submittedAt}
                     </span>
                   </div>
-
-                  <h3 className="font-bold text-slate-900 text-base">
-                    {item.weekTitle}
-                  </h3>
 
                   <div className="flex items-center gap-3 text-xs text-slate-500">
                     <span className="flex items-center gap-1">
@@ -139,7 +127,7 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
                       <span className="text-xs text-slate-400">/100đ</span>
                     </div>
                     <div className="text-[11px] text-slate-500 font-medium">
-                      {item.correctCount}/20 đúng • {formatSeconds(item.timeTakenSeconds)}
+                      {item.correctCount}/{Math.max(1, (item.totalQuestions || 21) - 1)} đúng • {formatSeconds(item.timeTakenSeconds)}
                     </div>
                   </div>
 
@@ -148,7 +136,7 @@ export const ExamHistory: React.FC<ExamHistoryProps> = ({
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#133E87] hover:bg-[#0B2545] text-amber-300 transition-all shadow-sm cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Xem lại kết quả</span>
+                    <span>Xem lại</span>
                   </button>
                 </div>
               </div>

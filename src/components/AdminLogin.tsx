@@ -66,11 +66,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
           </div>
           <div>
             <h2 className="font-bold text-base md:text-lg uppercase tracking-wider text-amber-100">
-              Đăng Nhập Quyền Quản Trị
+              Đăng Nhập Quản Trị
             </h2>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Ban Tổ chức Hội thi tìm hiểu Lữ đoàn 162 - Vùng 4 Hải quân
-            </p>
           </div>
         </div>
 
@@ -136,33 +133,16 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             </div>
           </div>
 
-          <div className="pt-1 space-y-2.5">
+          <div className="pt-1">
             <button
               type="submit"
               className="w-full py-3 px-4 rounded-xl font-bold text-sm uppercase tracking-wider bg-[#0B2545] hover:bg-[#133E87] text-amber-300 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              <span>Đăng nhập Quản trị</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onBackToExam}
-              className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer"
-            >
-              Hủy và quay lại trang thi
+              <span>Đăng nhập</span>
             </button>
           </div>
         </form>
-
-        <div className="bg-slate-50 px-6 py-3.5 border-t border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-          <span>
-            Tài khoản mặc định: <strong className="font-mono text-slate-900">admin</strong>
-          </span>
-          <span>
-            Mật khẩu mặc định: <strong className="font-mono text-slate-900">admin162</strong>
-          </span>
-        </div>
       </div>
     </div>
   );

@@ -364,10 +364,39 @@ export function parseQuestionsFromWorkbookSheet(
 }
 
 /**
- * Tải xuống file Excel mẫu (.xlsx) đúng theo cấu trúc 8 cột chuẩn của hệ thống
- * (ID, CauHoi, DapAnA, DapAnB, DapAnC, DapAnD, DapAnDung, GiaiThich, ChuDe).
+ * Đọc trực tiếp dữ liệu người dùng copy từ Excel/Google Sheets (phân tách bằng Tab)
+ * và dán vào ô nhập liệu trong trang Quản trị.
  */
-export function downloadQuestionTemplateXlsx(weekId: WeekId, existingQuestions: Question[]): void {
+export function parseQuestionsFromPastedText(
+  rawText: string,
+  weekId: WeekId = 'Tuan_1'
+): ParsedExcelResult {
+  const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+  if (!normalized) {
+    return {
+      sheetName: 'Dán từ Excel',
+      rows: [],
+      validInputs: [],
+      invalidCount: 0,
+    };
+  }
+
+  const lines = normalized.split('\n').filter((l) => l.trim() !== '');
+  const rawRows: unknown[][] = lines.map((line) => {
+    if (line.includes('\t')) {
+      return line.split('\t').map((cell) => cell.trim());
+    }
+    return line.split(';').map((cell) => cell.trim());
+  });
+
+  return parseQuestionsFromSheetRows(rawRows, weekId, 'Dán từ Excel');
+}
+
+/**
+ * Tải xuống file Excel mẫu (.xlsx) gồm 1 trang tính duy nhất (CauHoi)
+ * đúng theo cấu trúc cột chuẩn của hệ thống: ID, CauHoi, DapAnA, DapAnB, DapAnC, DapAnD, DapAnDung, GiaiThich, ChuDe.
+ */
+export function downloadQuestionTemplateXlsx(existingQuestions: Question[]): void {
   const header = [
     'ID',
     'CauHoi',
@@ -410,6 +439,6 @@ export function downloadQuestionTemplateXlsx(weekId: WeekId, existingQuestions: 
   ];
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, weekId);
-  XLSX.writeFile(wb, `Mau_20_Cau_Hoi_${weekId}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, 'CauHoi');
+  XLSX.writeFile(wb, 'Mau_20_Cau_Hoi.xlsx');
 }

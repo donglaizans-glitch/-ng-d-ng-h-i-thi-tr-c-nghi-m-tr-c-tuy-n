@@ -499,16 +499,16 @@ export async function testGasConnection(url?: string): Promise<{ success: boolea
 
     const data = await response.json();
     if (data.success) {
-      if (!data.scriptVersion || data.scriptVersion < 3) {
+      if (!data.scriptVersion || data.scriptVersion < 5) {
         return {
           success: false,
-          message: 'Đã kết nối nhưng Apps Script đang chạy BẢN CODE CŨ! Hãy sao chép tab "Mã nguồn Code.gs" dán đè vào Apps Script → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.',
+          message: 'Đã kết nối nhưng Apps Script đang chạy BẢN CODE CŨ! Hãy sao chép tab "Mã nguồn Code.gs (v5)" dán đè vào Apps Script → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.',
           latencyMs
         };
       }
       return {
         success: true,
-        message: data.message || 'Kết nối Google Apps Script (bản mới v3) thành công!',
+        message: data.message || 'Kết nối Google Apps Script v5 (6 cột tô màu đẹp) thành công!',
         latencyMs
       };
     } else {
@@ -554,42 +554,12 @@ export async function requestInitSheets(url?: string): Promise<{ success: boolea
 }
 
 /**
- * Lấy danh sách câu hỏi cho tuần thi (bao gồm câu hỏi do Quản trị viên thêm mới)
+ * Lấy danh sách câu hỏi cho bài thi (cập nhật trực tiếp từ file Excel trong trang Quản trị)
  */
-export async function fetchQuestions(weekId: WeekId): Promise<{ questions: Question[]; fromLiveGas: boolean }> {
-  const gasUrl = getGasWebAppUrl();
-  const { bank } = getActiveMonthBank();
-  const custom = bank.customQuestions.filter((q) => q.weekId === weekId);
-  const deletedIds = bank.deletedIdsByWeek[weekId] || [];
-  const replacedMap = bank.replacedQuestionsByWeek[weekId] || {};
-  const customPred = bank.customPredictionsByWeek[weekId] || null;
-
-  if (gasUrl) {
-    try {
-      const url = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getQuestions&week=${weekId}&_t=${Date.now()}`;
-      const response = await fetch(url);
-      if (response.ok) {
-        const json = await response.json();
-        if (json.success && Array.isArray(json.questions) && json.questions.length > 0) {
-          return {
-            questions: mergeWeekQuestions(json.questions, custom, deletedIds, {
-              replaceDefaultChoices: bank.isBlankNewMonth,
-              replacedQuestionsMap: replacedMap,
-              customPrediction: customPred,
-            }),
-            fromLiveGas: true
-          };
-        }
-      }
-    } catch (err) {
-      console.warn('Lỗi tải câu hỏi từ GAS Web App, chuyển sang ngân hàng dự phòng:', err);
-    }
-  }
-
-  // Fallback sang ngân hàng câu hỏi của đợt thi hiện tại
-  const fallback = getQuestionsForWeekSync(weekId);
+export async function fetchQuestions(weekId: WeekId = 'Tuan_1'): Promise<{ questions: Question[]; fromLiveGas: boolean }> {
+  const questions = getQuestionsForWeekSync(weekId);
   return {
-    questions: fallback,
+    questions,
     fromLiveGas: false
   };
 }
@@ -606,8 +576,7 @@ export async function submitQuizAnswers(params: {
 }): Promise<SubmissionResult> {
   const { weekId, candidate, answers, timeTakenSeconds, questions } = params;
   const gasUrl = getGasWebAppUrl();
-  const weekInfo = WEEKS_DATA.find(w => w.id === weekId);
-  const weekTitle = weekInfo ? weekInfo.title : weekId;
+  const weekTitle = 'Cuộc thi tìm hiểu truyền thống Lữ đoàn 162';
   const predictionQuestion = questions.find(q => q.type === 'prediction');
   const rawPred = predictionQuestion ? answers[predictionQuestion.id] : (answers[21] !== undefined ? answers[21] : answers[20]);
   const predictedCorrectAnswers = rawPred ? parseInt(String(rawPred), 10) || 0 : undefined;
@@ -670,6 +639,7 @@ export async function submitQuizAnswers(params: {
           fallbackResult: {
             score,
             correctCount,
+            choiceTotal: totalChoiceQuestions,
             totalQuestions: questions.length,
             predictedCorrectAnswers,
             reviews
@@ -755,6 +725,7 @@ export async function syncAllResultsToGas(
           weekId: r.weekId,
           score: r.score,
           correctCount: r.correctCount,
+          choiceTotal: r.choiceTotal,
           totalQuestions: r.totalQuestions,
           timeTakenSeconds: r.timeTakenSeconds,
           predictedCorrectAnswers: r.predictedCorrectAnswers ?? '',
@@ -782,7 +753,7 @@ export async function syncAllResultsToGas(
     if (json.success) {
       return {
         success: false,
-        message: 'Apps Script đang chạy BẢN CODE.GS CŨ nên chưa ghi được bảng tổng hợp! Hãy dán lại tab "Mã nguồn Code.gs" → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.'
+        message: 'Apps Script đang chạy BẢN CODE.GS CŨ nên chưa làm đẹp được bảng KetQua! Hãy dán lại tab "Mã nguồn Code.gs (v5)" → Lưu → Triển khai → Quản lý triển khai → Sửa (bút chì) → Phiên bản mới → Triển khai.'
       };
     }
 
@@ -876,14 +847,17 @@ export async function syncWeekQuestionsToGas(
 }
 
 /**
- * Lấy toàn bộ danh sách kết quả cho Quản trị viên (GAS + Local + Dữ liệu mẫu)
+ * Lấy toàn bộ danh sách kết quả cho Quản trị viên từ trang "KetQua" duy nhất (GAS + Local)
  */
 export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; fromLiveGas: boolean }> {
   const gasUrl = getGasWebAppUrl();
-  const weekTitleMap: Record<string, string> = {};
-  WEEKS_DATA.forEach((w) => {
-    weekTitleMap[w.id] = w.title;
-  });
+  const unifiedTitle = 'Cuộc thi tìm hiểu truyền thống Lữ đoàn 162';
+  const weekTitleMap: Record<string, string> = {
+    Tuan_1: unifiedTitle,
+    Tuan_2: unifiedTitle,
+    Tuan_3: unifiedTitle,
+    Tuan_4: unifiedTitle,
+  };
 
   const localSubmissions = getLocalSubmissions();
   let remoteSubmissions: Array<Partial<LeaderboardEntry> & { phoneOrId?: string; weekId?: WeekId }> = [];
@@ -891,18 +865,14 @@ export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; 
 
   if (gasUrl) {
     try {
-      const resultsByWeek = await Promise.all(
-        WEEKS_DATA.map(async (w) => {
-          const url = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getAllSubmissions&week=${w.id}&_t=${Date.now()}`;
-          const res = await fetch(url);
-          if (!res.ok) return [];
-          const json = await res.json();
-          return json.success && Array.isArray(json.submissions) ? json.submissions : [];
-        })
-      );
-      remoteSubmissions = resultsByWeek.flat();
-      if (remoteSubmissions.length > 0) {
-        fromLiveGas = true;
+      const url = `${gasUrl}${gasUrl.includes('?') ? '&' : '?'}action=getAllSubmissions&_t=${Date.now()}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.submissions)) {
+          remoteSubmissions = json.submissions;
+          fromLiveGas = true;
+        }
       }
     } catch (e) {
       console.warn('Không thể tải kết quả từ GAS cho quản trị viên, dùng dữ liệu cục bộ:', e);
@@ -912,7 +882,7 @@ export async function fetchAllAdminResults(): Promise<{ rows: AdminResultRow[]; 
   const rows = buildAdminResultsList({
     localSubmissions,
     remoteSubmissions,
-    mockLeaderboard: MOCK_LEADERBOARD,
+    mockLeaderboard: [],
     weekTitleMap,
   });
 
