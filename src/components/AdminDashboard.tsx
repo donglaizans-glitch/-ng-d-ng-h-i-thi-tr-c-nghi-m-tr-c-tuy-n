@@ -359,21 +359,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* VIEW 1: MINIMAL 2-FRAME ADMIN HUB */}
       {viewMode === 'hub' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-8 md:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 py-4 sm:py-8 md:py-14">
           {/* Frame 1: Kết quả thi */}
           <button
             type="button"
             onClick={onOpenGoogleSheetsPage}
-            className="group text-center bg-[#0B2545] hover:bg-[#10325c] text-white rounded-2xl p-8 md:p-10 shadow-lg hover:shadow-xl border-2 border-[#0B2545] hover:border-amber-400 transition-all cursor-pointer flex flex-col items-center justify-center gap-4 min-h-[210px]"
+            className="group text-center bg-[#0B2545] hover:bg-[#10325c] text-white rounded-2xl p-6 sm:p-8 md:p-10 shadow-lg hover:shadow-xl border-2 border-[#0B2545] hover:border-amber-400 transition-all cursor-pointer flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[160px] sm:min-h-[210px]"
           >
-            <div className="w-14 h-14 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 group-hover:scale-105 transition-transform">
-              <Users className="w-7 h-7" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 group-hover:scale-105 transition-transform">
+              <Users className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold text-amber-300 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-bold text-amber-300 tracking-tight">
                 Kết quả thi
               </h2>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 Xem và xuất bảng điểm thí sinh.
               </p>
             </div>
@@ -383,16 +383,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('import')}
-            className="group text-center bg-[#0B2545] hover:bg-[#10325c] text-white rounded-2xl p-8 md:p-10 shadow-lg hover:shadow-xl border-2 border-[#0B2545] hover:border-amber-400 transition-all cursor-pointer flex flex-col items-center justify-center gap-4 min-h-[210px]"
+            className="group text-center bg-[#0B2545] hover:bg-[#10325c] text-white rounded-2xl p-6 sm:p-8 md:p-10 shadow-lg hover:shadow-xl border-2 border-[#0B2545] hover:border-amber-400 transition-all cursor-pointer flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[160px] sm:min-h-[210px]"
           >
-            <div className="w-14 h-14 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 group-hover:scale-105 transition-transform">
-              <BookOpen className="w-7 h-7" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300 group-hover:scale-105 transition-transform">
+              <BookOpen className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold text-amber-300 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-bold text-amber-300 tracking-tight">
                 Thêm câu hỏi
               </h2>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 Tải file Excel hoặc dán 20 câu hỏi mới.
               </p>
             </div>
@@ -404,7 +404,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {viewMode === 'import' && (
         <div className="space-y-5">
           {/* Header & Mode Switch */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B2545]">
@@ -492,10 +492,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {/* Input Panel */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
             {inputMode === 'upload' ? (
               <>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 break-words">
                   Cột: <code>CauHoi, DapAnA, DapAnB, DapAnC, DapAnD, DapAnDung</code>
                 </p>
 
@@ -515,7 +515,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onDragLeave={() => setIsDragging(false)}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
+                  className={`border-2 border-dashed rounded-xl p-5 sm:p-8 text-center transition-all cursor-pointer ${
                     isDragging
                       ? 'border-[#133E87] bg-blue-50'
                       : 'border-slate-300 hover:border-[#133E87] hover:bg-slate-50'
@@ -524,7 +524,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-3">
                     <Upload className="w-6 h-6" />
                   </div>
-                  <div className="text-sm font-bold text-slate-800">
+                  <div className="text-sm font-bold text-slate-800 break-words">
                     {loadedWorkbook
                       ? `Đã chọn: ${loadedWorkbook.fileName}`
                       : 'Chọn hoặc kéo thả file Excel (.xlsx, .xls, .csv)'}
@@ -540,7 +540,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id="excel-sheet-select"
                       value={selectedSheetName}
                       onChange={(e) => handleSheetChange(e.target.value)}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 bg-white font-bold text-[#0B2545]"
+                      className="px-2.5 py-1.5 text-[16px] sm:text-xs rounded border border-slate-300 bg-white font-bold text-[#0B2545]"
                     >
                       {loadedWorkbook.sheetNames.map((name) => (
                         <option key={name} value={name}>
@@ -565,7 +565,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => handlePasteTextChange(e.target.value)}
                   rows={8}
                   placeholder="Dán dữ liệu copy từ Excel vào đây..."
-                  className="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#133E87] outline-none bg-slate-50"
+                  className="w-full p-3 text-[16px] sm:text-xs font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#133E87] outline-none bg-slate-50"
                 />
               </div>
             )}
@@ -592,7 +592,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={handleClearInput}
@@ -724,13 +724,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Change Password Modal */}
       {showPasswordModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Đổi mật khẩu quản trị"
         >
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
-            <div className="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center justify-between">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="bg-[#0B2545] text-white px-4 sm:px-5 py-3.5 border-b-2 border-amber-500 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 font-bold text-sm text-amber-200">
                 <KeyRound className="w-4 h-4 text-amber-400" />
                 <span>Đổi mật khẩu quản trị</span>
@@ -745,7 +745,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleChangePassword} className="p-5 space-y-4">
+            <form onSubmit={handleChangePassword} className="p-4 sm:p-5 space-y-3.5 sm:space-y-4 overflow-y-auto">
               {passwordFeedback && (
                 <div
                   className={`text-xs rounded-lg p-3 border ${
@@ -772,7 +772,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   spellCheck={false}
                   value={currentPasswordInput}
                   onChange={(e) => setCurrentPasswordInput(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
+                  className="w-full px-3 py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
                   placeholder="Nhập mật khẩu hiện tại"
                 />
               </div>
@@ -789,7 +789,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   spellCheck={false}
                   value={newPasswordInput}
                   onChange={(e) => setNewPasswordInput(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
+                  className="w-full px-3 py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
                   placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)"
                 />
               </div>
@@ -806,7 +806,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   spellCheck={false}
                   value={confirmPasswordInput}
                   onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
+                  className="w-full px-3 py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] outline-none"
                   placeholder="Nhập lại mật khẩu mới"
                 />
               </div>

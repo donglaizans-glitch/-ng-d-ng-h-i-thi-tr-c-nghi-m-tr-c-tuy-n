@@ -50,14 +50,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="w-full bg-[#0B2545] text-white shadow-xl border-b-4 border-[#D4AF37]">
       {/* Top Banner Ribbon */}
-      <div className="bg-[#07192F] py-1.5 px-4 text-xs border-b border-blue-900/40 text-slate-300">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-semibold text-amber-300 uppercase tracking-wider">{CONTEST_CONFIG.organizer}</span>
+      <div className="bg-[#07192F] py-1 sm:py-1.5 px-3 sm:px-4 text-[11px] sm:text-xs border-b border-blue-900/40 text-slate-300">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2 text-center">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <span className="font-semibold text-amber-300 uppercase tracking-wider truncate">{CONTEST_CONFIG.organizer}</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-300 text-xs font-mono">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center gap-1.5 text-slate-300 text-[10px] sm:text-xs font-mono whitespace-nowrap">
+            <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
             <span>{currentDateTime || 'Đang cập nhật thời gian...'}</span>
           </div>
         </div>
@@ -76,11 +76,11 @@ export const Header: React.FC<HeaderProps> = ({
           className="absolute inset-0 bg-gradient-to-r from-[#07192F]/80 via-[#0B2545]/40 to-[#07192F]/75 pointer-events-none"
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 py-4 md:py-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4 md:py-6 flex flex-col md:flex-row items-center justify-between gap-2.5 sm:gap-4">
           {/* Emblem & Title */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-center md:text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 text-center sm:text-left w-full md:w-auto min-w-0">
             {/* Lữ đoàn 162 Official Emblem (no background box) */}
-            <div className="relative shrink-0 flex items-center justify-center w-20 h-20 md:w-28 md:h-28">
+            <div className="relative shrink-0 flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28">
               <img
                 src="/assets/aistudio/logo_162_transparent.png"
                 alt="Logo Lữ đoàn 162 - Đơn vị Anh hùng Lực lượng vũ trang nhân dân"
@@ -88,8 +88,8 @@ export const Header: React.FC<HeaderProps> = ({
               />
             </div>
 
-            <div>
-              <h1 className="text-lg md:text-2xl font-extrabold uppercase text-amber-300 tracking-wide drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] font-['Be_Vietnam_Pro',sans-serif] lining-nums">
+            <div className="min-w-0">
+              <h1 className="text-[clamp(1rem,4.4vw,1.5rem)] leading-tight font-extrabold uppercase text-amber-300 tracking-wide drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] font-['Be_Vietnam_Pro',sans-serif] lining-nums">
                 {CONTEST_CONFIG.title.includes('LỮ ĐOÀN 162') ? (
                   <>
                     {CONTEST_CONFIG.title.replace('LỮ ĐOÀN 162', '').trim()}{' '}
@@ -99,7 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
                   CONTEST_CONFIG.title
                 )}
               </h1>
-              <p className="text-xs md:text-sm text-white font-semibold mt-0.5 max-w-3xl leading-snug text-center drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+              <p className="text-[11px] sm:text-xs md:text-sm text-white font-semibold mt-1 max-w-3xl leading-snug text-center sm:text-left drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                 CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY TRUYỀN THỐNG LỮ ĐOÀN
                 <span className="block">(09/01/2002-09/01/2027)</span>
               </p>
@@ -124,32 +124,32 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Navigation Bar */}
-      <nav className="bg-[#133E87] border-t border-blue-800/80 px-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between overflow-x-auto py-1 text-sm font-semibold">
-          <div className="flex items-center gap-1 sm:gap-2">
+      <nav className="bg-[#133E87] border-t border-blue-800/80 px-2 sm:px-4">
+        <div className="max-w-7xl mx-auto py-1 text-sm font-semibold">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => !isExamInProgress && onSelectTab('exam')}
               disabled={isExamInProgress}
-              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 text-xs sm:text-sm ${
+              className={`w-full sm:w-auto px-2 sm:px-3.5 py-2 rounded-md transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-[12px] sm:text-sm whitespace-nowrap ${
                 currentTab === 'exam'
                   ? 'bg-amber-500 text-slate-950 font-bold shadow'
                   : 'text-slate-200 hover:bg-blue-800/60 hover:text-white'
-              } ${isExamInProgress ? 'opacity-50 cursor-not-allowed' : ''}`}
+              } ${isExamInProgress ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
-              <FileCheck2 className="w-4 h-4" />
+              <FileCheck2 className="w-4 h-4 shrink-0" />
               <span>Vào Thi Trực Tuyến</span>
             </button>
 
             <button
               onClick={() => !isExamInProgress && onSelectTab('history')}
               disabled={isExamInProgress}
-              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 text-xs sm:text-sm ${
+              className={`w-full sm:w-auto px-2 sm:px-3.5 py-2 rounded-md transition-all flex items-center justify-center gap-1.5 sm:gap-2 text-[12px] sm:text-sm whitespace-nowrap ${
                 currentTab === 'history'
                   ? 'bg-amber-500 text-slate-950 font-bold shadow'
                   : 'text-slate-200 hover:bg-blue-800/60 hover:text-white'
-              } ${isExamInProgress ? 'opacity-50 cursor-not-allowed' : ''}`}
+              } ${isExamInProgress ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
-              <ShieldCheck className="w-4 h-4" />
+              <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>Lịch Sử Bài Thi</span>
             </button>
           </div>

@@ -198,7 +198,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col font-['Be_Vietnam_Pro',sans-serif]">
+    <div className="min-h-[100dvh] w-full bg-slate-100 flex flex-col font-['Be_Vietnam_Pro',sans-serif] overflow-x-clip">
       {/* Official Header */}
       <Header
         currentTab={currentTab}
@@ -218,7 +218,7 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 w-full bg-[#CBE0F5]">
-        <div className="max-w-7xl w-full mx-auto p-4 md:p-6 pb-16">
+        <div className="max-w-7xl w-full mx-auto px-3 py-3 sm:p-4 md:p-6 pb-10 sm:pb-14 md:pb-16">
           {currentTab === 'exam' && (
             <div className="space-y-6">
               {/* Sub-view: Ready / Register */}
@@ -310,8 +310,8 @@ export default function App() {
       />
 
       {/* Official Institutional Footer */}
-      <footer className="bg-[#0B2545] text-slate-300 border-t-4 border-[#D4AF37] py-4 px-4 text-xs mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <footer className="bg-[#0B2545] text-slate-300 border-t-4 border-[#D4AF37] py-3.5 sm:py-4 px-3 sm:px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] text-xs mt-auto">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-center sm:text-left">
           <span className="text-slate-300 font-medium">
             © 2026 Lữ đoàn 162 - Vùng 4 Hải quân
           </span>

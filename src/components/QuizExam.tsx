@@ -189,31 +189,39 @@ export const QuizExam: React.FC<QuizExamProps> = ({
   return (
     <div className="max-w-7xl mx-auto space-y-4">
       {/* Top Sticky Bar: Timer, Candidate Info & Progress */}
-      <div className="sticky top-2 z-30 bg-[#0B2545] text-white rounded-xl shadow-xl border-2 border-amber-500/80 p-3 md:p-4 backdrop-blur-md">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-          {/* Candidate badge */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-sm shadow">
+      <div className="sticky top-1.5 sm:top-2 z-30 bg-[#0B2545] text-white rounded-xl shadow-xl border-2 border-amber-500/80 p-2.5 sm:p-3 md:p-4 backdrop-blur-md">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 md:gap-3">
+          {/* Candidate badge + mobile timer & submit in one compact row */}
+          <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-start min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1 md:flex-initial">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-xs sm:text-sm shadow shrink-0">
                 {candidate.fullName.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <div className="text-xs md:text-sm font-bold text-amber-200 line-clamp-1">
+              <div className="min-w-0">
+                <div className="text-xs md:text-sm font-bold text-amber-200 truncate">
                   {candidate.fullName}
                 </div>
-                <div className="text-[11px] text-slate-300 flex items-center gap-1 line-clamp-1">
-                  <Building2 className="w-3 h-3 text-slate-400" />
-                  <span>{candidate.unit}</span>
+                <div className="text-[10px] sm:text-[11px] text-slate-300 flex items-center gap-1 min-w-0">
+                  <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span className="truncate">{candidate.unit}</span>
                 </div>
               </div>
             </div>
 
-            <div className="md:hidden">
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <div className={`flex items-center gap-1 px-2 py-1 rounded-lg font-mono font-bold text-xs border whitespace-nowrap ${
+                isUrgent
+                  ? 'bg-red-600/90 text-white border-red-400 animate-pulse'
+                  : 'bg-blue-950/90 text-amber-300 border-amber-500/50'
+              }`}>
+                <Clock className={`w-3.5 h-3.5 shrink-0 ${isUrgent ? 'text-white' : 'text-amber-400'}`} />
+                <span>{formattedTime}</span>
+              </div>
               <button
                 onClick={() => setShowSubmitModal(true)}
-                className="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1"
+                className="bg-red-600 hover:bg-red-500 text-white font-bold text-[11px] px-2.5 py-1.5 rounded-lg flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3 h-3 shrink-0" />
                 <span>Nộp bài</span>
               </button>
             </div>
@@ -221,11 +229,11 @@ export const QuizExam: React.FC<QuizExamProps> = ({
 
           {/* Center: Progress Bar */}
           <div className="w-full md:max-w-xs flex flex-col gap-1">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-[11px] sm:text-xs">
               <span className="text-slate-300">Tiến độ làm bài:</span>
               <span className="font-bold text-amber-300">{answeredCount}/{totalCount} câu ({progressPercent}%)</span>
             </div>
-            <div className="w-full h-2.5 bg-blue-950 rounded-full overflow-hidden border border-blue-900">
+            <div className="w-full h-2 sm:h-2.5 bg-blue-950 rounded-full overflow-hidden border border-blue-900">
               <div 
                 className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300 rounded-full"
                 style={{ width: `${progressPercent}%` }}
@@ -233,9 +241,9 @@ export const QuizExam: React.FC<QuizExamProps> = ({
             </div>
           </div>
 
-          {/* Right: Countdown Timer & Submit Button */}
-          <div className="flex items-center gap-3 w-full md:w-auto justify-end">
-            <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono font-bold text-base md:text-lg border ${
+          {/* Right (Desktop): Countdown Timer & Submit Button */}
+          <div className="hidden md:flex items-center gap-3 w-auto justify-end shrink-0">
+            <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono font-bold text-lg border ${
               isUrgent
                 ? 'bg-red-600/90 text-white border-red-400 animate-pulse'
                 : 'bg-blue-950/90 text-amber-300 border-amber-500/50'
@@ -247,7 +255,7 @@ export const QuizExam: React.FC<QuizExamProps> = ({
             <button
               onClick={() => setShowSubmitModal(true)}
               disabled={isSubmitting}
-              className="hidden md:flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all border border-red-400 cursor-pointer"
+              className="flex items-center gap-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-extrabold text-sm px-5 py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all border border-red-400 cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>{isSubmitting ? 'ĐANG NỘP...' : 'NỘP BÀI THI'}</span>
@@ -276,14 +284,14 @@ export const QuizExam: React.FC<QuizExamProps> = ({
             </div>
 
             {/* Question Body */}
-            <div className="p-6 md:p-8 space-y-6">
-              <h3 className="text-base md:text-lg font-bold text-slate-900 leading-relaxed">
+            <div className="p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
+              <h3 className="text-[15px] sm:text-base md:text-lg font-bold text-slate-900 leading-relaxed">
                 {currentQ.question}
               </h3>
 
               {/* CASE 1: PREDICTION QUESTION */}
               {currentQ.type === 'prediction' ? (
-                <div className="space-y-4 bg-amber-50/60 p-6 rounded-2xl border-2 border-amber-300">
+                <div className="space-y-4 bg-amber-50/60 p-4 sm:p-6 rounded-2xl border-2 border-amber-300">
                   <div className="max-w-md space-y-3">
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
                       Số người dự đoán trả lời đúng {choiceCount}/{choiceCount} câu:
@@ -330,14 +338,14 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                       <button
                         key={key}
                         onClick={() => handleSelectOption(key)}
-                        className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start gap-4 cursor-pointer relative group ${
+                        className={`w-full text-left p-3 sm:p-4 rounded-xl border-2 transition-all flex items-start gap-2.5 sm:gap-4 cursor-pointer relative group ${
                           isSelected
                             ? 'bg-blue-50/80 border-[#133E87] shadow-md ring-1 ring-[#133E87]'
                             : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
                         }`}
                       >
                         {/* Letter Badge */}
-                        <div className={`w-8 h-8 rounded-full font-black text-sm flex items-center justify-center shrink-0 transition-all ${
+                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full font-black text-xs sm:text-sm flex items-center justify-center shrink-0 transition-all ${
                           isSelected
                             ? 'bg-[#0B2545] text-amber-300 shadow'
                             : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
@@ -346,19 +354,19 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                         </div>
 
                         {/* Option Text */}
-                        <div className="flex-1 text-sm md:text-base font-medium text-slate-800 pt-0.5 leading-relaxed">
+                        <div className="flex-1 text-sm md:text-base font-medium text-slate-800 pt-0.5 leading-relaxed min-w-0">
                           {optionText}
                         </div>
 
                         {/* Selected Radio Indicator */}
                         <div className="shrink-0 pt-1">
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
+                          <div className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                             isSelected
                               ? 'border-[#0B2545] bg-[#0B2545]'
                               : 'border-slate-300 group-hover:border-slate-400'
                           }`}>
                             {isSelected && (
-                              <div className="w-2 h-2 rounded-full bg-amber-400"></div>
+                              <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400"></div>
                             )}
                           </div>
                         </div>
@@ -370,34 +378,34 @@ export const QuizExam: React.FC<QuizExamProps> = ({
             </div>
 
             {/* Navigation Controls */}
-            <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between">
+            <div className="bg-slate-50 px-3 sm:px-6 py-3 sm:py-4 border-t border-slate-200 flex items-center justify-between gap-2">
               <button
                 onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
                 disabled={currentIndex === 0}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs md:text-sm font-bold border transition-all ${
+                className={`flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs md:text-sm font-bold border transition-all whitespace-nowrap ${
                   currentIndex === 0
                     ? 'opacity-40 cursor-not-allowed text-slate-400 border-slate-200'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 cursor-pointer shadow-sm'
                 }`}
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>Câu trước</span>
               </button>
 
               {currentIndex < totalCount - 1 ? (
                 <button
                   onClick={() => setCurrentIndex(prev => Math.min(totalCount - 1, prev + 1))}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-[#133E87] hover:bg-[#0B2545] text-white transition-all shadow-sm cursor-pointer"
+                  className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs md:text-sm font-bold bg-[#133E87] hover:bg-[#0B2545] text-white transition-all shadow-sm cursor-pointer whitespace-nowrap"
                 >
                   <span>Câu tiếp theo</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4 shrink-0" />
                 </button>
               ) : (
                 <button
                   onClick={() => setShowSubmitModal(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs md:text-sm font-black bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white transition-all shadow-md cursor-pointer animate-pulse-gold"
+                  className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs md:text-sm font-black bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white transition-all shadow-md cursor-pointer animate-pulse-gold whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4 shrink-0" />
                   <span>Nộp bài ngay</span>
                 </button>
               )}
@@ -417,9 +425,9 @@ export const QuizExam: React.FC<QuizExamProps> = ({
               </span>
             </div>
 
-            <div className="p-4 space-y-4">
+            <div className="p-3 sm:p-4 space-y-3 sm:space-y-4">
               {/* Question Grid (7 columns x 3 rows = 21 questions) */}
-              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-7 gap-1 sm:gap-2">
                 {questions.map((q, idx) => {
                   const isCurrent = idx === currentIndex;
                   const isAnswered = answers[q.id] !== undefined && String(answers[q.id]).trim() !== '';
@@ -441,7 +449,7 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                     <button
                       key={q.id}
                       onClick={() => setCurrentIndex(idx)}
-                      className={`h-11 rounded-lg border text-xs font-bold flex flex-col items-center justify-center relative transition-all cursor-pointer ${btnStyle}`}
+                      className={`h-9 sm:h-11 rounded-lg border text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center relative transition-all cursor-pointer ${btnStyle}`}
                       title={
                         isPrediction
                           ? `Câu ${idx + 1} (Câu dự đoán số người đúng ${choiceCount}/${choiceCount} câu): ${isAnswered ? answers[q.id] + ' người' : 'Chưa nhập'}`
@@ -495,43 +503,43 @@ export const QuizExam: React.FC<QuizExamProps> = ({
 
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
-            <div className="bg-[#0B2545] text-white px-5 py-4 border-b-2 border-amber-500 flex items-center justify-between">
-              <h3 className="font-bold text-base uppercase text-amber-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full max-h-[90dvh] overflow-y-auto">
+            <div className="bg-[#0B2545] text-white px-4 sm:px-5 py-3.5 sm:py-4 border-b-2 border-amber-500 flex items-center justify-between">
+              <h3 className="font-bold text-sm sm:text-base uppercase text-amber-200">
                 XÁC NHẬN NỘP BÀI THI
               </h3>
               <button
                 onClick={() => setShowSubmitModal(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
+                className="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4">
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
-                  <Send className="w-8 h-8" />
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-2.5 sm:mb-3">
+                  <Send className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
-                <h4 className="font-bold text-slate-800 text-lg">
+                <h4 className="font-bold text-slate-800 text-base sm:text-lg">
                   Xác nhận nộp bài?
                 </h4>
               </div>
 
               {/* Statistics summary */}
-              <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">
-                <div className="flex items-center justify-between">
+              <div className="bg-slate-50 rounded-xl p-3.5 sm:p-4 border border-slate-200 space-y-2 text-xs sm:text-sm">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600">Đã hoàn thành:</span>
                   <span className="font-bold text-emerald-700">{answeredCount}/{totalCount} câu</span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600">Câu dự đoán:</span>
                   <span className={`font-mono font-bold ${predictionAnswer ? 'text-[#0B2545]' : 'text-red-600'}`}>
                     {predictionAnswer ? `${Number(predictionAnswer).toLocaleString('vi-VN')} người` : 'Chưa nhập'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
                   <span className="text-slate-600">Thời gian còn lại:</span>
                   <span className="font-mono font-bold text-[#0B2545]">{formattedTime}</span>
                 </div>
@@ -552,11 +560,11 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowSubmitModal(false)}
-                  className="py-2.5 px-4 rounded-xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer"
+                  className="py-2.5 px-2.5 sm:px-4 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-all cursor-pointer"
                 >
                   Tiếp tục làm bài
                 </button>
@@ -565,7 +573,7 @@ export const QuizExam: React.FC<QuizExamProps> = ({
                   type="button"
                   onClick={handleFinalSubmit}
                   disabled={isSubmitting}
-                  className="py-2.5 px-4 rounded-xl font-extrabold text-sm text-white bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 shadow-md transition-all cursor-pointer border border-red-500"
+                  className="py-2.5 px-2.5 sm:px-4 rounded-xl font-extrabold text-xs sm:text-sm text-white bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 shadow-md transition-all cursor-pointer border border-red-500"
                 >
                   {isSubmitting ? 'Đang gửi bài...' : 'Xác nhận nộp bài'}
                 </button>

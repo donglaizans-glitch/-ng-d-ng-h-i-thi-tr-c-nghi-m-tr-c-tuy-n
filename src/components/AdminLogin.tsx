@@ -54,8 +54,8 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   };
 
   return (
-    <div className="max-w-lg mx-auto py-6 md:py-10">
-      <div className="mb-4">
+    <div className="max-w-lg mx-auto py-4 sm:py-6 md:py-10">
+      <div className="mb-3 sm:mb-4">
         <button
           type="button"
           onClick={onBackToExam}
@@ -67,7 +67,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-md overflow-hidden">
-        <div className="bg-[#0B2545] text-white px-6 py-5 border-b-2 border-amber-500 flex items-center gap-3">
+        <div className="bg-[#0B2545] text-white px-4 sm:px-6 py-4 sm:py-5 border-b-2 border-amber-500 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-400/50 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5 text-amber-300" />
           </div>
@@ -78,7 +78,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-5">
           {error && (
             <div
               role="alert"
@@ -97,7 +97,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
               Tên đăng nhập <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="admin-username"
                 type="text"
@@ -108,7 +108,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Nhập tên tài khoản quản trị"
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
+                className="w-full pl-9 pr-3 py-2.5 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
                 autoFocus
               />
             </div>
@@ -122,7 +122,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
               Mật khẩu <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="admin-password"
                 type={showPassword ? 'text' : 'password'}
@@ -133,13 +133,13 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu quản trị"
-                className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
+                className="w-full pl-9 pr-10 py-2.5 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute right-2.5 top-2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

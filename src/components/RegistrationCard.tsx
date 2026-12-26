@@ -75,16 +75,16 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
       {/* Top Card: Candidate Registration Form */}
       <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
         <div>
-          <div className="bg-[#133E87] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center justify-between">
+          <div className="bg-[#133E87] text-white px-4 sm:px-5 py-3 sm:py-3.5 border-b-2 border-amber-500 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <User className="w-5 h-5 text-amber-400" />
-              <h2 className="font-bold text-sm md:text-base uppercase tracking-wider text-amber-100">
+              <User className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+              <h2 className="font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider text-amber-100">
                 ĐĂNG KÝ THÔNG TIN DỰ THI
               </h2>
             </div>
           </div>
 
-          <div className="p-5">
+          <div className="p-4 sm:p-5">
             {isUpcoming ? (
               <div className="bg-amber-50 border border-amber-300 text-amber-900 rounded-lg p-5 text-center">
                 <AlertTriangle className="w-10 h-10 text-amber-600 mx-auto mb-2" />
@@ -125,7 +125,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Ví dụ: Đại úy Nguyễn Văn An"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
+                      className="w-full pl-9 pr-3 py-2.5 sm:py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
                       autoFocus
                     />
                   </div>
@@ -141,7 +141,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     <select
                       value={selectedUnit}
                       onChange={(e) => setSelectedUnit(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium bg-white"
+                      className="w-full pl-9 pr-3 py-2.5 sm:py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium bg-white"
                     >
                       {MILITARY_UNITS.map((u) => (
                         <option key={u} value={u}>
@@ -157,7 +157,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       value={customUnit}
                       onChange={(e) => setCustomUnit(e.target.value)}
                       placeholder="Nhập tên tàu, đơn vị, ngành công tác của bạn..."
-                      className="w-full mt-2 px-3 py-2 text-sm border border-amber-300 bg-amber-50/50 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
+                      className="w-full mt-2 px-3 py-2.5 sm:py-2 text-[16px] sm:text-sm border border-amber-300 bg-amber-50/50 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
                     />
                   )}
                 </div>
@@ -174,7 +174,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       value={phoneOrId}
                       onChange={(e) => setPhoneOrId(e.target.value)}
                       placeholder="Ví dụ: 0912345678 hoặc QN-2026-X"
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
+                      className="w-full pl-9 pr-3 py-2.5 sm:py-2 text-[16px] sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#133E87] focus:border-[#133E87] outline-none transition-all font-medium"
                     />
                   </div>
                 </div>
@@ -226,31 +226,31 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
       {/* Bottom Card: Contest Rules & Information */}
       <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden flex flex-col justify-between">
         <div>
-          <div className="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-amber-500 flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-amber-400" />
-            <h2 className="font-bold text-sm md:text-base uppercase tracking-wider text-amber-100">
+          <div className="bg-[#0B2545] text-white px-4 sm:px-5 py-3 sm:py-3.5 border-b-2 border-amber-500 flex items-center gap-2">
+            <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+            <h2 className="font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider text-amber-100">
               THÔNG TIN VÀ THỂ LỆ BÀI THI
             </h2>
           </div>
 
-          <div className="p-5 space-y-4">
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
-                <Clock className="w-5 h-5 text-blue-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Thời gian thi</div>
-                <div className="text-base font-bold text-blue-900">{week.timeLimitMinutes} Phút</div>
+          <div className="p-4 sm:p-5 space-y-4">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div className="bg-blue-50 border border-blue-200 p-2 sm:p-3 rounded-lg flex flex-col items-center justify-center min-w-0">
+                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-blue-700 mx-auto mb-1 shrink-0" />
+                <div className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight">Thời gian thi</div>
+                <div className="text-xs sm:text-sm md:text-base font-bold text-blue-900 leading-tight mt-0.5">{week.timeLimitMinutes} Phút</div>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg">
-                <FileText className="w-5 h-5 text-amber-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Số lượng câu</div>
-                <div className="text-base font-bold text-amber-900">{week.totalQuestions} Câu hỏi</div>
+              <div className="bg-amber-50 border border-amber-200 p-2 sm:p-3 rounded-lg flex flex-col items-center justify-center min-w-0">
+                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 mx-auto mb-1 shrink-0" />
+                <div className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight">Số lượng câu</div>
+                <div className="text-xs sm:text-sm md:text-base font-bold text-amber-900 leading-tight mt-0.5">{week.totalQuestions} Câu hỏi</div>
               </div>
 
-              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-lg">
-                <ShieldCheck className="w-5 h-5 text-emerald-700 mx-auto mb-1" />
-                <div className="text-[11px] text-slate-500 font-medium">Hình thức</div>
-                <div className="text-base font-bold text-emerald-900">{choiceCount} câu TN + 1 dự đoán</div>
+              <div className="bg-emerald-50 border border-emerald-200 p-2 sm:p-3 rounded-lg flex flex-col items-center justify-center min-w-0">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700 mx-auto mb-1 shrink-0" />
+                <div className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight">Hình thức</div>
+                <div className="text-xs sm:text-sm md:text-base font-bold text-emerald-900 leading-tight mt-0.5">{choiceCount} TN + 1 dự đoán</div>
               </div>
             </div>
 

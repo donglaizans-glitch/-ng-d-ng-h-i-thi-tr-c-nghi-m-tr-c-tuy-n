@@ -1,8 +1,16 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    min-height: 100dvh;
+    overflow-x: clip;
   }
 }
 

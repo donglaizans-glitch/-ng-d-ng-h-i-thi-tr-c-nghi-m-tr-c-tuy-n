@@ -217,23 +217,23 @@ export const GoogleSheetsWebPage: React.FC<GoogleSheetsWebPageProps> = ({
       </div>
 
       {/* Top Toolbar */}
-      <div className="bg-white rounded-xl border border-slate-300 p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+      <div className="bg-white rounded-xl border border-slate-300 p-3.5 sm:p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 print:hidden">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-lg bg-[#137333] text-white flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-5 h-5" />
           </div>
-          <h2 className="text-lg md:text-xl font-bold uppercase text-[#0B2545]">
+          <h2 className="text-base sm:text-lg md:text-xl font-bold uppercase text-[#0B2545]">
             BẢNG KẾT QUẢ THI
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           {linkedSheetUrl && (
             <a
               href={linkedSheetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#137333] bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs font-bold text-[#137333] bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-colors whitespace-nowrap shrink-0"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Google Sheet</span>
@@ -244,7 +244,7 @@ export const GoogleSheetsWebPage: React.FC<GoogleSheetsWebPageProps> = ({
             <button
               type="button"
               onClick={onOpenGasModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Settings2 className="w-3.5 h-3.5" />
               <span>Liên kết Sheet</span>
@@ -255,7 +255,7 @@ export const GoogleSheetsWebPage: React.FC<GoogleSheetsWebPageProps> = ({
             type="button"
             onClick={() => void loadData(true)}
             disabled={isLoading || isSyncingSheet}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading || isSyncingSheet ? 'animate-spin' : ''}`} />
             <span>{isSyncingSheet ? 'Đang đồng bộ...' : 'Làm mới'}</span>
@@ -305,24 +305,24 @@ export const GoogleSheetsWebPage: React.FC<GoogleSheetsWebPageProps> = ({
           </div>
 
           <div className="relative w-full sm:w-64 print:hidden">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm họ tên, đơn vị..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300"
+              className="w-full pl-9 pr-3 py-2 sm:py-1.5 rounded-lg text-[16px] sm:text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-300"
             />
           </div>
         </div>
 
         {isLoading ? (
-          <div className="p-12 text-center text-sm text-slate-600">
+          <div className="p-10 sm:p-12 text-center text-sm text-slate-600">
             Đang tải dữ liệu kết quả thi...
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[640px] text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 border-b border-slate-300 text-[11px] font-mono text-slate-500">
                   <th className="py-1 px-1.5 border-r border-slate-300 text-center w-8"></th>

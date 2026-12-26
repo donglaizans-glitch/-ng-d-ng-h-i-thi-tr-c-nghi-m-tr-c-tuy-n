@@ -153,81 +153,81 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full my-8 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full my-2 sm:my-8 overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Modal Header */}
-        <div className="bg-[#0B2545] text-white px-6 py-4 border-b-2 border-amber-500 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-500 text-slate-950 font-bold">
-              <Database className="w-5 h-5" />
+        <div className="bg-[#0B2545] text-white px-4 sm:px-6 py-3 sm:py-4 border-b-2 border-amber-500 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="p-2 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0">
+              <Database className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h3 className="font-black text-base md:text-lg uppercase text-amber-200">
+            <div className="min-w-0">
+              <h3 className="font-black text-sm sm:text-base md:text-lg uppercase text-amber-200 truncate">
                 LIÊN KẾT GOOGLE SHEET
               </h3>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white text-xl font-bold p-1 cursor-pointer"
+            className="text-slate-400 hover:text-white text-xl font-bold p-1 cursor-pointer shrink-0"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="bg-slate-100 border-b border-slate-200 px-6 flex items-center gap-2 overflow-x-auto shrink-0">
+        <div className="bg-slate-100 border-b border-slate-200 px-3 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto shrink-0">
           <button
             onClick={() => setActiveTab('config')}
-            className={`py-3 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
+            className={`py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'config'
                 ? 'border-amber-500 text-[#0B2545] bg-white'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Zap className="w-4 h-4 text-amber-500" />
+            <Zap className="w-4 h-4 text-amber-500 shrink-0" />
             <span>Cài đặt & Kết nối URL</span>
           </button>
 
           <button
             onClick={() => setActiveTab('guide')}
-            className={`py-3 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
+            className={`py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'guide'
                 ? 'border-amber-500 text-[#0B2545] bg-white'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <HelpCircle className="w-4 h-4 text-blue-600" />
+            <HelpCircle className="w-4 h-4 text-blue-600 shrink-0" />
             <span>Hướng dẫn 5 bước</span>
           </button>
 
           <button
             onClick={() => setActiveTab('code')}
-            className={`py-3 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
+            className={`py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'code'
                 ? 'border-amber-500 text-[#0B2545] bg-white'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <FileCode className="w-4 h-4 text-emerald-600" />
+            <FileCode className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Mã nguồn Code.gs (v6)</span>
           </button>
 
           <button
             onClick={() => setActiveTab('structure')}
-            className={`py-3 px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-2 ${
+            className={`py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-xs uppercase tracking-wider border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
               activeTab === 'structure'
                 ? 'border-amber-500 text-[#0B2545] bg-white'
                 : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Table className="w-4 h-4 text-purple-600" />
+            <Table className="w-4 h-4 text-purple-600 shrink-0" />
             <span>Cấu trúc trang KetQua</span>
           </button>
         </div>
 
         {/* Tab Content Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 flex-1">
           {activeTab === 'config' && (
             <div className="space-y-5">
 
@@ -242,13 +242,13 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                     placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                    className="flex-1 px-4 py-2.5 text-xs md:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#133E87] outline-none font-mono"
+                    className="flex-1 px-3 sm:px-4 py-2.5 text-[16px] sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#133E87] outline-none font-mono"
                   />
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       onClick={handleTestConnection}
                       disabled={testing || !urlInput.trim()}
-                      className="px-4 py-2.5 rounded-xl font-bold text-xs bg-[#133E87] hover:bg-[#0B2545] text-white transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                      className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs bg-[#133E87] hover:bg-[#0B2545] text-white transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Zap className={`w-3.5 h-3.5 ${testing ? 'animate-bounce' : ''}`} />
                       <span>{testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</span>
@@ -257,7 +257,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                     <button
                       onClick={handleSaveUrl}
                       disabled={syncing}
-                      className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-all cursor-pointer"
+                      className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white transition-all cursor-pointer whitespace-nowrap"
                     >
                       {syncing ? 'Đang đồng bộ...' : 'Lưu URL & Đồng bộ'}
                     </button>
@@ -276,7 +276,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                     value={sheetUrlInput}
                     onChange={(e) => setSheetUrlInput(e.target.value)}
                     placeholder="https://docs.google.com/spreadsheets/d/..."
-                    className="flex-1 px-4 py-2.5 text-xs md:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none font-mono"
+                    className="flex-1 px-3 sm:px-4 py-2.5 text-[16px] sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 outline-none font-mono"
                   />
                   <button
                     type="button"
@@ -338,7 +338,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
                 </div>
               )}
 
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
+              <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-slate-500">
                   Muốn xóa liên kết Google Sheet hiện tại?
                 </span>
@@ -527,7 +527,7 @@ export const GasGuideModal: React.FC<GasGuideModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-slate-100 px-6 py-3.5 border-t border-slate-200 flex items-center justify-end shrink-0">
+        <div className="bg-slate-100 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-200 flex items-center justify-end shrink-0">
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-xl text-xs font-bold bg-[#0B2545] hover:bg-[#133E87] text-amber-300 transition-all cursor-pointer"
