@@ -16,28 +16,25 @@ export const CONTEST_CONFIG = {
 };
 
 export const MILITARY_UNITS: string[] = [
-  'Tàu 011 Đinh Tiên Hoàng (Gepard 3.9)',
-  'Tàu 012 Lý Thái Tổ (Gepard 3.9)',
-  'Tàu 015 Trần Hưng Đạo (Gepard 3.9)',
-  'Tàu 016 Quang Trung (Gepard 3.9)',
+  'Thủ trưởng Lữ đoàn',
+  'Tàu 011',
+  'Tàu 012',
+  'Tàu 015',
+  'Tàu 016',
   'Tàu 26',
-  'Hải đội 412 - Ban Chỉ huy Hải đội',
+  'Hải đội bộ 412',
   'Tàu 375 (Hải đội 412)',
   'Tàu 376 (Hải đội 412)',
   'Tàu 381 (Hải đội 412)',
-  'Hải đội 414 - Ban Chỉ huy Hải đội',
+  'Hải đội bộ 414',
   'Tàu 371 (Hải đội 414)',
   'Tàu 372 (Hải đội 414)',
   'Tàu 373 (Hải đội 414)',
   'Tàu 374 (Hải đội 414)',
-  'Phòng Tham mưu Lữ đoàn 162',
-  'Phòng Chính trị Lữ đoàn 162',
-  'Phòng Hậu cần - Kỹ thuật Lữ đoàn 162',
-  'Đại đội Thông tin - Tác chiến điện tử',
-  'Trạm Kỹ thuật Lữ đoàn 162',
-  'Cơ quan Bộ Tư lệnh Vùng 4 Hải quân',
-  'Đơn vị kết nghĩa / Đơn vị trực thuộc Vùng 4',
-  'Đơn vị khác (tự điền)'
+  'Phòng Tham mưu',
+  'Phòng Chính trị',
+  'Phòng Hậu cần - Kỹ thuật',
+  'Khác',
 ];
 
 export const WEEKS_DATA: WeekInfo[] = [

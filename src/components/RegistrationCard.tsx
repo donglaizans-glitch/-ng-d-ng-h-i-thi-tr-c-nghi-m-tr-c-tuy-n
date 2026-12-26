@@ -45,7 +45,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
       return;
     }
 
-    if (selectedUnit === 'Đơn vị khác (tự điền)' && !customUnit.trim()) {
+    if (selectedUnit === 'Khác' && !customUnit.trim()) {
       setError('Vui lòng nhập tên đơn vị của đồng chí!');
       return;
     }
@@ -56,7 +56,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     }
 
     setError('');
-    const finalUnit = selectedUnit === 'Đơn vị khác (tự điền)' ? customUnit.trim() : selectedUnit;
+    const finalUnit = selectedUnit === 'Khác' ? customUnit.trim() : selectedUnit;
 
     onStartExam({
       fullName: fullName.trim(),
@@ -151,7 +151,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     </select>
                   </div>
 
-                  {selectedUnit === 'Đơn vị khác (tự điền)' && (
+                  {selectedUnit === 'Khác' && (
                     <input
                       type="text"
                       value={customUnit}

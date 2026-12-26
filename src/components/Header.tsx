@@ -103,6 +103,9 @@ export const Header: React.FC<HeaderProps> = ({
                 CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY TRUYỀN THỐNG LỮ ĐOÀN
                 <span className="block">(09/01/2002-09/01/2027)</span>
               </p>
+              <p className="mt-1.5 text-[13px] sm:text-sm md:text-[15px] text-amber-200 leading-relaxed text-center sm:text-left drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] font-['UTM_Androgyne','Lobster',cursive]">
+                Chung một lý tưởng – Vững một niềm tin – Cùng một khát vọng – Biến ý chí thành sức mạnh trên từng hải trình
+              </p>
             </div>
           </div>
 
