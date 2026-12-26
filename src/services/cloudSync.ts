@@ -17,7 +17,11 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Question, WeekId } from '../types';
-import { DEFAULT_ADMIN_PASSWORD, DEFAULT_ADMIN_USERNAME } from '../utils/adminLogic';
+import {
+  DEFAULT_ADMIN_PASSWORD,
+  DEFAULT_ADMIN_USERNAME,
+  MAX_QUESTION_BANK_SIZE,
+} from '../utils/adminLogic';
 
 const HASH_ITERATIONS = 250;
 const ADMIN_AUTH_PATH = 'app_config/admin_auth';
@@ -340,7 +344,11 @@ export async function saveQuestionBankToCloud(
   isDefault: boolean
 ): Promise<boolean> {
   const safeWeekId = /^[a-zA-Z0-9_-]{1,20}$/.test(weekId) ? weekId : 'Tuan_1';
-  const sanitized = questions.slice(0, 21).map(sanitizeQuestion);
+  const sanitized = questions.slice(0, MAX_QUESTION_BANK_SIZE + 1).map(sanitizeQuestion);
+  const estimatedBytes = new TextEncoder().encode(JSON.stringify(sanitized)).length;
+  if (estimatedBytes > 900_000) {
+    throw new Error('Bộ câu hỏi vượt quá dung lượng lưu trữ tối đa (khoảng 900KB). Vui lòng rút gọn bớt câu hỏi hoặc nội dung giải thích.');
+  }
 
   try {
     await setDoc(doc(db, 'app_config', 'question_bank'), {

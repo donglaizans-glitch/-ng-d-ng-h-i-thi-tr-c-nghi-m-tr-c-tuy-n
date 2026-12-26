@@ -15,6 +15,7 @@ import { AdminLogin } from './components/AdminLogin';
 import { AdminDashboard } from './components/AdminDashboard';
 import { GoogleSheetsWebPage } from './components/GoogleSheetsWebPage';
 import { WEEKS_DATA, CONTEST_CONFIG } from './data/mockData';
+import { MAX_CHOICE_QUESTIONS_PER_WEEK } from './utils/adminLogic';
 import { 
   WeekId, 
   WeekInfo, 
@@ -103,7 +104,10 @@ export default function App() {
 
   const currentWeek: WeekInfo = React.useMemo(() => {
     const base = WEEKS_DATA[0];
-    const totalQuestions = getQuestionsForWeekSync('Tuan_1').length;
+    const bankQuestions = getQuestionsForWeekSync('Tuan_1');
+    const bankChoiceCount = bankQuestions.filter((q) => q.type !== 'prediction').length;
+    const hasPrediction = bankQuestions.some((q) => q.type === 'prediction');
+    const totalQuestions = Math.min(MAX_CHOICE_QUESTIONS_PER_WEEK, bankChoiceCount) + (hasPrediction ? 1 : 0);
     return {
       ...base,
       id: 'Tuan_1',

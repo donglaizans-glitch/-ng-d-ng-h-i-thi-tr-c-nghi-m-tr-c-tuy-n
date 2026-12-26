@@ -87,6 +87,7 @@ export function validateNewQuestionInput(input: NewQuestionInput): string | null
 }
 
 export const MAX_CHOICE_QUESTIONS_PER_WEEK = 20;
+export const MAX_QUESTION_BANK_SIZE = 500;
 export const MAX_PREDICTION_QUESTIONS_PER_WEEK = 1;
 
 export interface ContestMonthConfig {
@@ -341,10 +342,12 @@ export function mergeWeekQuestions(
     replaceDefaultChoices?: boolean;
     replacedQuestionsMap?: Record<number, CustomQuestionRecord>;
     customPrediction?: Question | null;
+    maxChoiceQuestions?: number;
   } = {}
 ): Question[] {
   const deletedSet = new Set(deletedIds);
   const replacedMap = options.replacedQuestionsMap || {};
+  const maxChoices = options.maxChoiceQuestions ?? MAX_CHOICE_QUESTIONS_PER_WEEK;
 
   const filteredBase = baseQuestions.filter((q) => !deletedSet.has(q.id));
   const filteredCustom = customQuestions.filter((q) => !deletedSet.has(q.id));
@@ -358,7 +361,7 @@ export function mergeWeekQuestions(
   if (isBlankNewMonth) {
     choiceQuestions = customChoices
       .map((q) => (replacedMap[q.id] ? { ...replacedMap[q.id], id: q.id } : q))
-      .slice(0, MAX_CHOICE_QUESTIONS_PER_WEEK);
+      .slice(0, maxChoices);
   } else {
     const baseChoices = filteredBase
       .filter((q) => q.type !== 'prediction')
@@ -369,7 +372,7 @@ export function mergeWeekQuestions(
       .filter((q) => !existingIds.has(q.id))
       .map((q) => (replacedMap[q.id] ? { ...replacedMap[q.id], id: q.id } : q));
 
-    choiceQuestions = [...baseChoices, ...extraCustom].slice(0, MAX_CHOICE_QUESTIONS_PER_WEEK);
+    choiceQuestions = [...baseChoices, ...extraCustom].slice(0, maxChoices);
   }
 
   const basePrediction =
@@ -384,6 +387,30 @@ export function mergeWeekQuestions(
   }
 
   return [...choiceQuestions, chosenPrediction];
+}
+
+/**
+ * Lấy ngẫu nhiên tối đa `maxChoiceCount` câu trắc nghiệm từ ngân hàng câu hỏi (Fisher-Yates)
+ * và giữ nguyên câu dự đoán ở cuối bài thi (nếu có).
+ */
+export function pickRandomExamQuestions(
+  bankQuestions: Question[],
+  maxChoiceCount = MAX_CHOICE_QUESTIONS_PER_WEEK,
+  rng: () => number = Math.random
+): Question[] {
+  const choices = bankQuestions.filter((q) => q.type !== 'prediction');
+  const prediction = bankQuestions.find((q) => q.type === 'prediction');
+
+  const pool = [...choices];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+
+  const selected = pool.slice(0, Math.max(0, maxChoiceCount));
+  return prediction ? [...selected, prediction] : selected;
 }
 
 export function buildAdminResultsList(params: {

@@ -262,8 +262,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <li>Cuộc thi gồm <strong>1 bài thi duy nhất</strong> ({choiceCount} câu trắc nghiệm và <strong>01 câu dự đoán số người trả lời đúng tất cả câu trắc nghiệm</strong> ở cuối bài).</li>
                 <li>Thí sinh <strong>được phép thi lại nhiều lần</strong> để rèn luyện và nâng cao kết quả; mỗi lượt nộp bài đều được ghi nhận đầy đủ trên hệ thống.</li>
                 <li>Câu {week.totalQuestions} (dự đoán) là câu hỏi phụ dùng để <strong>phân định thứ hạng giải thưởng</strong> khi có nhiều bài thi đạt cùng điểm số và thời gian.</li>
-                <li>Thí sinh có thể chuyển đổi qua lại giữa các câu hỏi qua <strong>Bản đồ câu hỏi ({week.totalQuestions} câu)</strong> và <strong>Đánh dấu xem lại</strong> các câu chưa chắc chắn.</li>
-                <li>Kết quả mỗi lượt thi được <strong>tự động gửi về trang Google Sheet (KetQua)</strong> của Ban Tổ chức.</li>
               </ul>
             </div>
           </div>

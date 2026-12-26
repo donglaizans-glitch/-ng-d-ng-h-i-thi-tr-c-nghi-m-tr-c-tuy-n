@@ -56,7 +56,7 @@ service cloud.firestore {
         && data.weekId is string && data.weekId.size() >= 1 && data.weekId.size() <= 20
         && data.weekId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.isDefault is bool
-        && data.questions is list && data.questions.size() <= 21
+        && data.questions is list && data.questions.size() <= 501
         && (
           data.questions.size() == 0
           || (

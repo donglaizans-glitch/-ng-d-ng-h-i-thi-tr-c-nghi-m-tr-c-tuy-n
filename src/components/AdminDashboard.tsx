@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { Question } from '../types';
-import { MAX_CHOICE_QUESTIONS_PER_WEEK } from '../utils/adminLogic';
+import { MAX_CHOICE_QUESTIONS_PER_WEEK, MAX_QUESTION_BANK_SIZE } from '../utils/adminLogic';
 import {
   getGoogleSheetUrl,
   getGasWebAppUrl,
@@ -204,18 +204,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
 
     const updatedQuestions = getQuestionsForWeekSync(SINGLE_EXAM_ID);
+    let syncedCloud = false;
+    let cloudErrMsg = '';
     try {
       await saveQuestionBankToCloud(SINGLE_EXAM_ID, updatedQuestions, false);
-    } catch (e) {
+      syncedCloud = true;
+    } catch (e: any) {
+      cloudErrMsg = e?.message || '';
       console.warn('Chưa đồng bộ được bộ câu hỏi lên đám mây:', e);
     }
 
     refreshQuestions();
     onQuestionsChanged();
-    setImportError('');
-    setImportSuccess(
-      `Đã cập nhật ${savedCount} câu hỏi${updatedPrediction ? ' và câu dự đoán' : ''} — mọi thiết bị tự động cập nhật theo.`
-    );
+    const drawCount = Math.min(MAX_CHOICE_QUESTIONS_PER_WEEK, savedCount);
+    if (syncedCloud) {
+      setImportError('');
+      setImportSuccess(
+        `Đã cập nhật ${savedCount} câu hỏi vào ngân hàng${updatedPrediction ? ' và câu dự đoán' : ''} — mỗi lượt thi tự động lấy ngẫu nhiên ${drawCount} câu trên mọi thiết bị.`
+      );
+    } else {
+      setImportError(
+        cloudErrMsg || 'Đã lưu cục bộ trên máy này nhưng chưa đồng bộ được lên đám mây.'
+      );
+      setImportSuccess(
+        `Đã cập nhật ${savedCount} câu hỏi vào bộ nhớ tạm${updatedPrediction ? ' và câu dự đoán' : ''} (mỗi lượt thi lấy ngẫu nhiên ${drawCount} câu).`
+      );
+    }
 
     setLoadedWorkbook(null);
     setSelectedSheetName('');
@@ -320,7 +334,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
           <span className="text-slate-300">/</span>
           <span className="font-semibold text-slate-700">
-            {viewMode === 'hub' ? 'Quản trị' : 'Cập nhật câu hỏi (20 câu)'}
+            {viewMode === 'hub' ? 'Quản trị' : 'Ngân hàng câu hỏi'}
           </span>
         </div>
 
@@ -393,7 +407,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Thêm câu hỏi
               </h2>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Tải file Excel hoặc dán 20 câu hỏi mới.
+                Tải file Excel hoặc dán bộ câu hỏi; mỗi lượt thi lấy ngẫu nhiên 20 câu.
               </p>
             </div>
           </button>
@@ -408,10 +422,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#0B2545]">
-                  Cập nhật bộ câu hỏi (tối đa {MAX_CHOICE_QUESTIONS_PER_WEEK} câu)
+                  Ngân hàng câu hỏi (mỗi lượt thi lấy ngẫu nhiên {MAX_CHOICE_QUESTIONS_PER_WEEK} câu)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Đang dùng: <strong>{currentChoiceQuestions.length}/{MAX_CHOICE_QUESTIONS_PER_WEEK} câu</strong>
+                  Đang có: <strong>{currentChoiceQuestions.length} câu hỏi</strong> trong ngân hàng (tối đa {MAX_QUESTION_BANK_SIZE} câu)
                 </p>
               </div>
 
@@ -582,7 +596,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </span>
                     {parsedResult.truncatedFromCount && (
                       <span className="text-amber-700 font-medium">
-                        · Có {parsedResult.truncatedFromCount} câu hợp lệ, chỉ lấy 20 câu đầu tiên.
+                        · Có {parsedResult.truncatedFromCount} câu hợp lệ, chỉ lấy {MAX_QUESTION_BANK_SIZE} câu đầu tiên.
                       </span>
                     )}
                     {parsedResult.predictionText && (
@@ -606,7 +620,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       disabled={parsedResult.validInputs.length === 0}
                       className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
                     >
-                      Cập nhật {parsedResult.validInputs.length} câu vào đề thi
+                      Cập nhật {parsedResult.validInputs.length} câu vào ngân hàng
                     </button>
                   </div>
                 </div>
@@ -665,7 +679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="text-sm font-bold text-[#0B2545]">
-                Câu hỏi đang dùng ({currentChoiceQuestions.length}/{MAX_CHOICE_QUESTIONS_PER_WEEK})
+                Ngân hàng câu hỏi đang dùng ({currentChoiceQuestions.length} câu — thi ngẫu nhiên {Math.min(MAX_CHOICE_QUESTIONS_PER_WEEK, currentChoiceQuestions.length)} câu/lượt)
               </div>
               {showCurrentQuestions ? (
                 <ChevronUp className="w-4 h-4 text-slate-500" />
@@ -689,7 +703,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 {currentChoiceQuestions.length === 0 ? (
                   <p className="text-xs text-slate-500 text-center py-6">
-                    Chưa có câu hỏi trắc nghiệm nào. Hãy tải file Excel hoặc dán 20 câu ở phía trên.
+                    Chưa có câu hỏi trắc nghiệm nào. Hãy tải file Excel hoặc dán bộ câu hỏi ở phía trên.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg max-h-[380px] overflow-y-auto">

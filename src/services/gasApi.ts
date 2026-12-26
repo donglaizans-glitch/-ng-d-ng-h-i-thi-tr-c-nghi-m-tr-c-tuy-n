@@ -13,6 +13,8 @@ import {
   MonthlyQuestionBank,
   DEFAULT_CONTEST_MONTH,
   getCurrentContestMonth,
+  MAX_CHOICE_QUESTIONS_PER_WEEK,
+  MAX_QUESTION_BANK_SIZE,
   buildAdminResultsList,
   canAddMoreChoiceQuestions,
   cloneMonthlyBankForNewMonth,
@@ -21,6 +23,7 @@ import {
   getMonthKey,
   getNextQuestionId,
   mergeWeekQuestions,
+  pickRandomExamQuestions,
   verifyAdminCredentials,
 } from '../utils/adminLogic';
 import {
@@ -386,6 +389,7 @@ export function getQuestionsForWeekSync(weekId: WeekId): Question[] {
     replaceDefaultChoices: bank.isBlankNewMonth,
     replacedQuestionsMap: replacedMap,
     customPrediction: customPred,
+    maxChoiceQuestions: MAX_QUESTION_BANK_SIZE,
   });
 }
 
@@ -490,7 +494,7 @@ export function replaceWeekQuestionsBatch(
   const nowStr = new Date().toLocaleString('vi-VN');
   const maxBaseId = base.reduce((m, q) => (q.id > m ? q.id : m), 21);
   const idOffset = Math.max(100, maxBaseId + 1);
-  const capped = inputs.slice(0, 20);
+  const capped = inputs.slice(0, MAX_QUESTION_BANK_SIZE);
   const newRecords: CustomQuestionRecord[] = capped.map((input, idx) => ({
     id: idOffset + idx,
     weekId,
@@ -742,14 +746,14 @@ export async function fetchQuestions(weekId: WeekId = 'Tuan_1'): Promise<{ quest
     if (cloudBank && Array.isArray(cloudBank.questions) && cloudBank.questions.length > 0) {
       cachedCloudQuestions = cloudBank.questions;
       return {
-        questions: cloudBank.questions,
+        questions: pickRandomExamQuestions(cloudBank.questions, MAX_CHOICE_QUESTIONS_PER_WEEK),
         fromLiveGas: true,
       };
     }
   }
   const questions = getQuestionsForWeekSync(weekId);
   return {
-    questions,
+    questions: pickRandomExamQuestions(questions, MAX_CHOICE_QUESTIONS_PER_WEEK),
     fromLiveGas: false
   };
 }

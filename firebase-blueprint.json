@@ -60,7 +60,7 @@
     },
     "QuestionBank": {
       "title": "QuestionBank",
-      "description": "Active contest questions (up to 20 multiple-choice + 1 prediction question) synced to all devices.",
+      "description": "Active question bank (up to 500 multiple-choice + 1 prediction question) synced to all devices. Each exam draws 20 random choice questions.",
       "type": "object",
       "properties": {
         "weekId": {
@@ -72,7 +72,7 @@
         },
         "questions": {
           "type": "array",
-          "description": "Bounded list of up to 21 contest question objects"
+          "description": "Bounded list of up to 501 contest question objects"
         },
         "isDefault": {
           "type": "boolean",

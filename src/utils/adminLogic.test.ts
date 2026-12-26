@@ -14,6 +14,8 @@ import {
   findNearestPreviousMonthBank,
   cloneMonthlyBankForNewMonth,
   MAX_CHOICE_QUESTIONS_PER_WEEK,
+  MAX_QUESTION_BANK_SIZE,
+  pickRandomExamQuestions,
   buildAdminResultsList,
   filterAndSortAdminResults,
   computeAdminStats,
@@ -532,4 +534,48 @@ test('findNearestPreviousMonthBank and cloneMonthlyBankForNewMonth inherit from 
   assert.equal(janBank.customQuestions.filter((q) => q.weekId === 'Tuan_3').length, 1);
 });
 
+test('mergeWeekQuestions with MAX_QUESTION_BANK_SIZE keeps full bank and pickRandomExamQuestions draws 20 unique random choices plus prediction', () => {
+  const customBank: CustomQuestionRecord[] = Array.from({ length: 50 }, (_, i) => ({
+    id: 100 + i,
+    weekId: 'Tuan_1',
+    type: 'choice',
+    question: `Bank Q${i + 1}`,
+    options: { A: 'A', B: 'B', C: 'C', D: 'D' },
+    correctOption: 'A',
+    createdAt: '2026-12-26',
+    isCustom: true,
+  }));
+  const baseWithPred: Question[] = [{ id: 21, type: 'prediction', question: 'Dự đoán số người đúng?' }];
+
+  const fullBank = mergeWeekQuestions(baseWithPred, customBank, [], {
+    replaceDefaultChoices: true,
+    maxChoiceQuestions: MAX_QUESTION_BANK_SIZE,
+  });
+  assert.equal(fullBank.length, 51);
+  assert.equal(fullBank.filter((q) => q.type !== 'prediction').length, 50);
+
+  // Deterministic pseudo-random generator
+  let seed = 42;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  const draw1 = pickRandomExamQuestions(fullBank, 20, rng);
+  const draw2 = pickRandomExamQuestions(fullBank, 20, rng);
+
+  assert.equal(draw1.length, 21);
+  assert.equal(draw1[20].type, 'prediction');
+  const draw1ChoiceIds = draw1.slice(0, 20).map((q) => q.id);
+  assert.equal(new Set(draw1ChoiceIds).size, 20);
+  const draw2ChoiceIds = draw2.slice(0, 20).map((q) => q.id);
+  assert.equal(new Set(draw2ChoiceIds).size, 20);
+  assert.notDeepEqual(draw1ChoiceIds, draw2ChoiceIds);
+
+  // Smaller bank (< 20 choices) returns all choices + prediction
+  const smallBank = fullBank.slice(0, 12).concat(baseWithPred);
+  const smallDraw = pickRandomExamQuestions(smallBank, 20, rng);
+  assert.equal(smallDraw.length, 13);
+  assert.equal(smallDraw[12].type, 'prediction');
+});
 

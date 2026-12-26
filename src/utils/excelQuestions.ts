@@ -5,7 +5,7 @@
 
 import * as XLSX from 'xlsx';
 import { Question, WeekId } from '../types';
-import { MAX_CHOICE_QUESTIONS_PER_WEEK, NewQuestionInput } from './adminLogic';
+import { MAX_QUESTION_BANK_SIZE, NewQuestionInput } from './adminLogic';
 
 export interface ParsedExcelRow {
   rowNumber: number;
@@ -334,12 +334,12 @@ export function parseQuestionsFromSheetRows(
 
   const invalidCount = parsedRows.filter((r) => r.error !== null).length;
   const truncatedFromCount =
-    validInputs.length > MAX_CHOICE_QUESTIONS_PER_WEEK ? validInputs.length : undefined;
+    validInputs.length > MAX_QUESTION_BANK_SIZE ? validInputs.length : undefined;
 
   return {
     sheetName,
     rows: parsedRows,
-    validInputs: validInputs.slice(0, MAX_CHOICE_QUESTIONS_PER_WEEK),
+    validInputs: validInputs.slice(0, MAX_QUESTION_BANK_SIZE),
     invalidCount,
     predictionText,
     truncatedFromCount,
@@ -411,7 +411,7 @@ export function downloadQuestionTemplateXlsx(existingQuestions: Question[]): voi
 
   const choiceQuestions = existingQuestions
     .filter((q) => q.type !== 'prediction')
-    .slice(0, MAX_CHOICE_QUESTIONS_PER_WEEK);
+    .slice(0, MAX_QUESTION_BANK_SIZE);
 
   const dataRows = choiceQuestions.map((q, idx) => [
     idx + 1,
@@ -440,5 +440,5 @@ export function downloadQuestionTemplateXlsx(existingQuestions: Question[]): voi
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'CauHoi');
-  XLSX.writeFile(wb, 'Mau_20_Cau_Hoi.xlsx');
+  XLSX.writeFile(wb, 'Mau_Bo_Cau_Hoi.xlsx');
 }
