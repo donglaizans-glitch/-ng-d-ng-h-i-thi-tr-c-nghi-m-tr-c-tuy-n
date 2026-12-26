@@ -8,7 +8,7 @@ import { WeekInfo, Question, LeaderboardEntry } from '../types';
 export const CONTEST_CONFIG = {
   title: 'CUỘC THI TÌM HIỂU TRUYỀN THỐNG LỮ ĐOÀN 162',
   subTitle: 'CHÀO MỪNG KỶ NIỆM 25 NĂM NGÀY TRUYỀN THỐNG LỮ ĐOÀN (09/01/2002-09/01/2027)',
-  organizer: 'BỘ TƯ LỆNH VÙNG 4 HẢI QUÂN - LỮ ĐOÀN 162',
+  organizer: 'LỮ ĐOÀN 162 - ĐƠN VỊ ANH HÙNG LỰC LƯỢNG VŨ TRANG NHÂN DÂN',
   edition: 'NĂM 2026',
   passScorePercent: 70,
   defaultTimeLimitMinutes: 20,
